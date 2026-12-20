@@ -150,16 +150,23 @@ def render_html_to_pdf(
 
 
 def render_pdf_preview_pngs(pdf_path: Path, out_dir: Path, max_pages: int = 4) -> list[Path]:
-    """Render first N PDF pages to PNG via PyMuPDF for visual inspection (zero VRAM)."""
-    import fitz
+    """Render first N PDF pages to PNG via pypdfium2 (Apache-2.0/BSD-3, zero VRAM)."""
+    import pypdfium2 as pdfium
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    doc = fitz.open(str(pdf_path))
+    doc = pdfium.PdfDocument(str(pdf_path))
     outputs: list[Path] = []
-    for idx in range(min(max_pages, len(doc))):
-        pix = doc[idx].get_pixmap(dpi=130)
-        p = out_dir / f"{pdf_path.stem}_page{idx+1}.png"
-        pix.save(str(p))
-        outputs.append(p)
-    doc.close()
+    try:
+        scale = 130.0 / 72.0
+        for idx in range(min(max_pages, len(doc))):
+            page = doc[idx]
+            try:
+                pil_img = page.render(scale=scale).to_pil().convert("RGB")
+                p = out_dir / f"{pdf_path.stem}_page{idx+1}.png"
+                pil_img.save(str(p), format="PNG")
+                outputs.append(p)
+            finally:
+                page.close()
+    finally:
+        doc.close()
     return outputs

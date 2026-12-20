@@ -1,4 +1,4 @@
-"""Automated PDF Lint quality auditor (rasterizes every page via PyMuPDF + inspects HTML/metadata)."""
+"""Automated PDF Lint quality auditor (pypdf + pdfminer.six + pypdfium2; zero AGPL dependencies)."""
 
 from __future__ import annotations
 
@@ -7,18 +7,75 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pymupdf
+import pypdfium2 as pdfium
+from pdfminer.high_level import extract_pages
+from pdfminer.layout import (
+    LTCurve,
+    LTFigure,
+    LTImage,
+    LTLine,
+    LTRect,
+    LTTextBox,
+    LTTextContainer,
+)
 from pypdf import PdfReader
 
 
+def _extract_layout_items(lt_page: Any, page_h: float) -> tuple[list[tuple[float, float, float, float, str]], list[dict[str, tuple[float, float, float, float]]], int]:
+    """Walk pdfminer.six LTPage recursively and return (text_blocks, imgs_info, drawings_count) in top-down coords."""
+    blocks: list[tuple[float, float, float, float, str]] = []
+    imgs_info: list[dict[str, tuple[float, float, float, float]]] = []
+    drawings = 0
+
+    def _walk(obj: Any) -> None:
+        nonlocal drawings
+        if isinstance(obj, (LTTextBox, LTTextContainer)):
+            txt = obj.get_text() or ""
+            x0, y0, x1, y1 = obj.bbox
+            blocks.append((float(x0), float(page_h - y1), float(x1), float(page_h - y0), txt))
+            return
+        if isinstance(obj, LTImage):
+            x0, y0, x1, y1 = obj.bbox
+            imgs_info.append({"bbox": (float(x0), float(page_h - y1), float(x1), float(page_h - y0))})
+            return
+        if isinstance(obj, LTFigure):
+            for child in obj:
+                _walk(child)
+            return
+        if isinstance(obj, (LTCurve, LTLine, LTRect)):
+            drawings += 1
+            return
+        if hasattr(obj, "__iter__"):
+            for child in obj:
+                _walk(child)
+
+    for el in lt_page:
+        _walk(el)
+    return blocks, imgs_info, drawings
+
+
+def _count_page_fonts(page: Any) -> int:
+    try:
+        res = page.get("/Resources")
+        if res is None:
+            return 0
+        res_obj = res.get_object()
+        fonts = res_obj.get("/Font") if hasattr(res_obj, "get") else None
+        if fonts is None:
+            return 0
+        f_obj = fonts.get_object()
+        return len(f_obj) if hasattr(f_obj, "__len__") else 0
+    except Exception:
+        return 0
+
+
 def extract_toc_page_numbers(pdf_path: Path, toc_titles: list[str]) -> dict[str, int]:
-    """Scan rendered PDF pages via PyMuPDF to find the exact 1-based page number of each TOC heading.
+    """Scan rendered PDF pages via pypdf to find the exact 1-based page number of each TOC heading.
     Skips matches inside the TOC box itself so headings after page 2 never report the TOC's own page."""
     if not toc_titles or not pdf_path.is_file():
         return {}
-    doc = pymupdf.open(str(pdf_path))
-    raw_pages = [page.get_text() or "" for page in doc]
-    doc.close()
+    reader = PdfReader(str(pdf_path))
+    raw_pages = [(page.extract_text() or "") for page in reader.pages]
     texts = [re.sub(r"\s+", " ", t.lower()) for t in raw_pages]
     mapping: dict[str, int] = {}
     start_idx = 1 if len(texts) > 1 else 0
@@ -99,9 +156,11 @@ def lint_pdf(
                 warnings.append({"code": "empty_callout", "message": "Empty TL;DR blockquote detected."})
                 break
 
-    # 2. PDF rasterization + structural audit
-    doc = pymupdf.open(str(pdf_path))
-    page_count = len(doc)
+    # 2. PDF rasterization + structural audit (pypdf + pdfminer.six + pypdfium2)
+    reader = PdfReader(str(pdf_path))
+    page_count = len(reader.pages)
+    lt_pages = list(extract_pages(str(pdf_path)))
+    pdfium_doc = pdfium.PdfDocument(str(pdf_path))
     bg_target = np.array([14, 20, 36]) if is_dark_page else np.array([255, 255, 255])
     blank_pages: list[int] = []
     image_only_pages: list[int] = []
@@ -113,81 +172,86 @@ def lint_pdf(
     page_has_img: list[bool] = []
     fonts_total = 0
 
-    for i, page in enumerate(doc):
-        pno = i + 1
-        fonts_total += len(page.get_fonts() or [])
-        rect = page.rect
-        # Content box inside A4/Letter horizontal margins (~10mm = 28.3pt minimum margin; cover is full-bleed)
-        is_cover = has_cover and pno == 1
-        cb_left = 0.0 if is_cover else 24.0
-        cb_right = rect.width if is_cover else rect.width - 24.0
+    try:
+        for i, pp_page in enumerate(reader.pages):
+            pno = i + 1
+            fonts_total += _count_page_fonts(pp_page)
+            page_w = float(pp_page.mediabox.width)
+            page_h = float(pp_page.mediabox.height)
+            # Content box inside A4/Letter horizontal margins (~10mm = 28.3pt minimum margin; cover is full-bleed)
+            is_cover = has_cover and pno == 1
+            cb_left = 0.0 if is_cover else 24.0
+            cb_right = page_w if is_cover else page_w - 24.0
 
-        # Overflow check on text blocks + strict content-box check on text blocks & images/drawings
-        blocks = page.get_text("blocks") or []
-        for b in blocks:
-            x0, y0, x1, y1, text, *_ = b
-            if not text.strip():
-                continue
-            if x1 > rect.width + 8:
-                overflow_pages.append(pno)
-                break
-            if not is_cover and (x0 < cb_left - 4 or x1 > cb_right + 4):
-                content_box_pages.append(pno)
-                break
-        usable_h = max(1.0, rect.height - 86.0)
-        page_texts_low.append(re.sub(r"\s+", " ", (page.get_text() or "").lower()))
-        imgs_info = page.get_image_info(xrefs=False) or []
-        page_has_img.append(len(imgs_info) > 0)
+            blocks, imgs_info, drawings_count = (
+                _extract_layout_items(lt_pages[i], page_h) if i < len(lt_pages) else ([], [], 0)
+            )
+            # Overflow check on text blocks + strict content-box check on text blocks & images
+            for b in blocks:
+                x0, y0, x1, y1, text = b
+                if not text.strip():
+                    continue
+                if x1 > page_w + 8 and pno not in overflow_pages:
+                    overflow_pages.append(pno)
+                if not is_cover and (x0 < cb_left - 4 or x1 > cb_right + 4) and pno not in content_box_pages:
+                    content_box_pages.append(pno)
+            usable_h = max(1.0, page_h - 86.0)
+            page_texts_low.append(re.sub(r"\s+", " ", (pp_page.extract_text() or "").lower()))
+            page_has_img.append(len(imgs_info) > 0)
 
-        if not is_cover:
-            body_text_chars = sum(len(b[4].strip()) for b in blocks if b[4].strip() and b[1] > 42 and b[3] < rect.height - 38)
-            if imgs_info and body_text_chars < 30:
-                image_only_pages.append(pno)
-            for img_info in imgs_info:
-                bbox = img_info.get("bbox")
-                if bbox:
-                    ih = float(bbox[3] - bbox[1])
-                    iw = float(bbox[2] - bbox[0])
-                    if ih > usable_h * 0.34 or iw > (cb_right - cb_left) * 0.98:
-                        oversize_image_pages.append(pno)
+            if not is_cover:
+                body_text_chars = sum(len(b[4].strip()) for b in blocks if b[4].strip() and b[1] > 42 and b[3] < page_h - 38)
+                if imgs_info and body_text_chars < 30:
+                    image_only_pages.append(pno)
+                for img_info in imgs_info:
+                    bbox = img_info.get("bbox")
+                    if bbox:
+                        ih = float(bbox[3] - bbox[1])
+                        iw = float(bbox[2] - bbox[0])
+                        if ih > usable_h * 0.34 or iw > (cb_right - cb_left) * 0.98:
+                            oversize_image_pages.append(pno)
+                            break
+
+            if not is_cover and pno not in content_box_pages:
+                for img_info in imgs_info:
+                    bbox = img_info.get("bbox")
+                    if bbox and (bbox[0] < cb_left - 4 or bbox[2] > cb_right + 4):
+                        content_box_pages.append(pno)
                         break
 
-        if not is_cover and pno not in content_box_pages:
-            for img_info in imgs_info:
-                bbox = img_info.get("bbox")
-                if bbox and (bbox[0] < cb_left - 4 or bbox[2] > cb_right + 4):
-                    content_box_pages.append(pno)
-                    break
+            # Orphaned heading heuristic (very short last text block near bottom edge)
+            if pno < page_count and not (has_cover and pno == 1):
+                text_blocks = [b for b in blocks if b[4].strip() and b[1] > 42 and b[3] < page_h - 38]
+                if text_blocks:
+                    last_b = sorted(text_blocks, key=lambda b: b[1])[-1]
+                    last_txt = last_b[4].strip()
+                    if len(last_txt) < 60 and last_b[1] > page_h * 0.84 and re.match(r"^(?:\d{2}\s+)?[A-Z][^.!]{2,55}$", last_txt):
+                        orphan_pages.append(pno)
 
-        # Orphaned heading heuristic (very short last text block near bottom edge)
-        if pno < page_count and not (has_cover and pno == 1):
-            text_blocks = [b for b in blocks if b[4].strip() and b[1] > 42 and b[3] < rect.height - 38]
-            if text_blocks:
-                last_b = sorted(text_blocks, key=lambda b: b[1])[-1]
-                last_txt = last_b[4].strip()
-                if len(last_txt) < 60 and last_b[1] > rect.height * 0.84 and re.match(r"^(?:\d{2}\s+)?[A-Z][^.!]{2,55}$", last_txt):
-                    orphan_pages.append(pno)
-
-        # Blankness ratio (skip cover and last page): >35% blank space fails even with images/diagrams
-        if pno < page_count and not (has_cover and pno == 1):
-            pix = page.get_pixmap(dpi=60, alpha=False)
-            arr = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
-            diff = np.abs(arr[:, :, :3].astype(np.int16) - bg_target.astype(np.int16)).max(axis=2)
-            ink_ratio = float((diff > 18).mean())
-            content_blocks = [b for b in blocks if b[4].strip() and b[1] > 42 and b[3] < rect.height - 38]
-            spans = [(b[1], b[3]) for b in content_blocks] + [
-                (float(im["bbox"][1]), float(im["bbox"][3])) for im in imgs_info if im.get("bbox")
-            ]
-            if spans:
-                min_y = max(36.0, min(s[0] for s in spans))
-                max_y = min(rect.height - 32.0, max(s[1] for s in spans))
-                fill_ratio = max(0.0, (max_y - min_y) / usable_h)
-            else:
-                fill_ratio = 0.0
-            if ink_ratio < 0.015 or (fill_ratio < 0.65 and len(page.get_drawings() or []) < 4):
-                blank_pages.append(pno)
-
-    doc.close()
+            # Blankness ratio (skip cover and last page): >35% blank space fails even with images/diagrams
+            if pno < page_count and not (has_cover and pno == 1):
+                p_obj = pdfium_doc[i]
+                try:
+                    pil_img = p_obj.render(scale=60.0 / 72.0).to_pil().convert("RGB")
+                finally:
+                    p_obj.close()
+                arr = np.asarray(pil_img, dtype=np.uint8)
+                diff = np.abs(arr[:, :, :3].astype(np.int16) - bg_target.astype(np.int16)).max(axis=2)
+                ink_ratio = float((diff > 18).mean())
+                content_blocks = [b for b in blocks if b[4].strip() and b[1] > 42 and b[3] < page_h - 38]
+                spans = [(b[1], b[3]) for b in content_blocks] + [
+                    (float(im["bbox"][1]), float(im["bbox"][3])) for im in imgs_info if im.get("bbox")
+                ]
+                if spans:
+                    min_y = max(36.0, min(s[0] for s in spans))
+                    max_y = min(page_h - 32.0, max(s[1] for s in spans))
+                    fill_ratio = max(0.0, (max_y - min_y) / usable_h)
+                else:
+                    fill_ratio = 0.0
+                if ink_ratio < 0.015 or (fill_ratio < 0.65 and drawings_count < 4):
+                    blank_pages.append(pno)
+    finally:
+        pdfium_doc.close()
 
     if overflow_pages:
         checks["no_horizontal_overflow"] = False
@@ -224,8 +288,7 @@ def lint_pdf(
         checks["images_near_sections"] = False
         warnings.append({"code": "image_far_from_section", "message": f"Image placed far from its section: {', '.join(far_images[:3])}"})
 
-    # 3. Bookmarks check via pypdf
-    reader = PdfReader(str(pdf_path))
+    # 3. Bookmarks check via pypdf (reuse reader)
     has_bookmarks = len(reader.outline or []) > 0
     if not has_bookmarks and page_count > 1:
         checks["bookmarks_present"] = False

@@ -189,13 +189,13 @@ def test_phase_e_upload_hardening_and_ssrf(tmp_path: Path):
     with pytest.raises(UploadRejectedError):
         check_zip_bomb(bad_zip)
 
-    import pymupdf
+    from pypdf import PdfWriter
     big_pdf = tmp_path / "many.pdf"
-    doc = pymupdf.open()
+    writer = PdfWriter()
     for _ in range(5):
-        doc.new_page()
-    doc.save(str(big_pdf))
-    doc.close()
+        writer.add_blank_page(width=595, height=842)
+    with big_pdf.open("wb") as fh:
+        writer.write(fh)
     assert check_pdf_page_limit(big_pdf, max_pages=10) == 5
     with pytest.raises(UploadRejectedError):
         check_pdf_page_limit(big_pdf, max_pages=3)
