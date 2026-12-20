@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 import httpx
-import pymupdf
+import pypdfium2 as pdfium
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
@@ -170,12 +170,10 @@ def render_ten_theme_contact_sheet() -> list[dict]:
         lint_reports.append({"theme": tid, "pages": info["page_count"], "passed": lint["passed"], "warnings": lint["warnings"]})
         print(f"  [{tid}] {info['page_count']}p · lint={'PASS' if lint['passed'] else 'WARN'} · {lint['warnings']}")
 
-        doc = pymupdf.open(str(pdf_path))
-        p1 = doc[0].get_pixmap(dpi=85, alpha=False)
-        img1 = Image.frombytes("RGB", [p1.width, p1.height], p1.samples)
+        doc = pdfium.PdfDocument(str(pdf_path))
+        img1 = doc[0].render(scale=85 / 72.0).to_pil().convert("RGB")
         p2_idx = 1 if len(doc) > 1 else 0
-        p2 = doc[p2_idx].get_pixmap(dpi=85, alpha=False)
-        img2 = Image.frombytes("RGB", [p2.width, p2.height], p2.samples)
+        img2 = doc[p2_idx].render(scale=85 / 72.0).to_pil().convert("RGB")
         doc.close()
 
         # Also save parchment/terminal/blueprint/neural/midnight full preview pages for inspection

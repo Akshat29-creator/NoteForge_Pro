@@ -440,7 +440,6 @@ Latest verified post-cleanup run: **`1` integration test passed** and **`106` un
 - Requires a local GPU for acceptable LLM speed (`qwen3.5:9b` uses ~`6.8 GB` VRAM<!-- src: benchmarks/measured_results.json -->).
 - `faster-whisper` audio transcription and URL fetching are disabled by default.
 - Live A/B eval data currently covers only 1 case (`dsa_binary_search`), and the publish gate failed on that sample (`groundedness -0.023`<!-- src: evals/results/ab_20261220_115657.json -->).
-- 4 legacy manual scripts in `tests/smoke/` still import `pymupdf`/`fitz` (not used by Docker or CI).
 - `demo.gif` is a 5-scene animated walkthrough (`555.2 KB`); drag `demo.mp4` into the GitHub editor manually if you want a higher-resolution hosted video.
 - `pgsty/minio` runs MinIO server (AGPL-3.0) as an unmodified external container; `psycopg` is LGPL-3.0-only. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
@@ -476,7 +475,7 @@ Built with open-source software: FastAPI, PostgreSQL, pgvector, SQLAlchemy, Alem
 
 ## Author
 
-**Akshat Awasthi** &middot; GitHub: [@Akshat29-creator](https://github.com/Akshat29-creator) &middot; Repository: [`Akshat29-creator/NoteForge_Pro`](https://github.com/Akshat29-creator/NoteForge_Pro) *(TODO: add LinkedIn, email, resume URL, and live demo link in `config/site.yaml` if desired)*.
+**Akshat Awasthi** &middot; GitHub: [@Akshat29-creator](https://github.com/Akshat29-creator) &middot; LinkedIn: [akshat-awasthi](https://linkedin.com/in/akshat-awasthi-0774a0211) &middot; Email: [akshatawasthi207@gmail.com](mailto:akshatawasthi207@gmail.com) &middot; Repository: [`Akshat29-creator/NoteForge_Pro`](https://github.com/Akshat29-creator/NoteForge_Pro).
 
 ---
 

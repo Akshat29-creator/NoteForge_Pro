@@ -5,10 +5,12 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-import fitz  # PyMuPDF
 import httpx
+import pypdfium2 as pdfium
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -53,16 +55,29 @@ def build_fixtures() -> None:
     )
 
     # 3. Sample 2-page PDF
-    pdf = fitz.open()
+    def _esc(s: str) -> str:
+        return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    writer = PdfWriter()
+    font_dict = DictionaryObject(
+        {NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"), NameObject("/BaseFont"): NameObject("/Helvetica")}
+    )
     for pno, title, body in [
         (1, "Divide and Conquer Fundamentals", "Binary search cuts the search interval in half at every comparison step.\nRecurrence: T(n) = T(n/2) + O(1) -> O(log n)."),
         (2, "Boundary Search Variants", "Lower bound finds the first index >= target.\nUpper bound finds the first index > target.\nUseful for count = upper - lower."),
     ]:
-        page = pdf.new_page()
-        page.insert_text((50, 72), f"Page {pno}: {title}", fontsize=18)
-        page.insert_text((50, 120), body, fontsize=12)
-    pdf.save(str(FIXTURES / "sample_dsa.pdf"))
-    pdf.close()
+        page = writer.add_blank_page(width=595, height=842)
+        page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_dict})})
+        ops = [f"BT /F1 18 Tf 50 770 Td ({_esc(f'Page {pno}: {title}')}) Tj ET"]
+        y = 722
+        for line in body.splitlines():
+            ops.append(f"BT /F1 12 Tf 50 {y} Td ({_esc(line)}) Tj ET")
+            y -= 17
+        stream = DecodedStreamObject()
+        stream.set_data("\n".join(ops).encode("latin-1", "replace"))
+        page[NameObject("/Contents")] = writer._add_object(stream)
+    with (FIXTURES / "sample_dsa.pdf").open("wb") as fh:
+        writer.write(fh)
 
     # 4. Crisp Binary Search diagram image
     img = Image.new("RGB", (920, 340), "#f8fafc")
@@ -250,11 +265,10 @@ def main() -> None:
             shutil.copy2(src_pdf, dst_pdf)
 
             # Render pages 1 & 2 to PNG for visual inspection!
-            doc = fitz.open(str(dst_pdf))
+            doc = pdfium.PdfDocument(str(dst_pdf))
             for i in range(min(3, len(doc))):
                 png_name = f"m2_pdf_{theme_id}_p{i+1}.png"
-                pix = doc[i].get_pixmap(dpi=130)
-                pix.save(str(SAMPLES / png_name))
+                doc[i].render(scale=130 / 72.0).to_pil().save(str(SAMPLES / png_name))
                 shutil.copy2(SAMPLES / png_name, ARTIFACT_DIR / png_name)
             doc.close()
 

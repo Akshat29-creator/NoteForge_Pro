@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 
 import httpx
-import pymupdf
+import pypdfium2 as pdfium
 from playwright.sync_api import sync_playwright
 
 SAMPLES = Path(r"d:\notemaking\samples")
@@ -166,10 +166,10 @@ def main() -> None:
         shutil.copy2(er["pdf_path"], dst_pdf)
         print(f"M3 PDF EXPORTED: {er['page_count']} pages exact, {er['size_kb']} KB")
 
-        doc = pymupdf.open(str(dst_pdf))
+        doc = pdfium.PdfDocument(str(dst_pdf))
         for i in range(len(doc)):
             fn = f"m3_pdf_p{i+1}.png"
-            doc[i].get_pixmap(dpi=130).save(str(SAMPLES / fn))
+            doc[i].render(scale=130 / 72.0).to_pil().save(str(SAMPLES / fn))
             shutil.copy2(SAMPLES / fn, ART / fn)
         doc.close()
 

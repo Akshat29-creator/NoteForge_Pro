@@ -10,7 +10,7 @@ NoteForge Pro is designed as a **local-first, offline** multi-user application b
 ## Reporting a Vulnerability
 Please **do not** open a public GitHub issue for security vulnerabilities.
 
-- Report privately via GitHub **Private Vulnerability Reporting** on this repository (if enabled), or email the maintainer (`TODO`: confirm preferred security contact address in `config/site.yaml`).
+- Report privately via GitHub **Private Vulnerability Reporting** on this repository (if enabled), or email the maintainer at `akshatawasthi207@gmail.com`.
 - Include reproduction steps, affected endpoint/file, impact, and whether authentication is required.
 
 ## Scope & Known Limitations

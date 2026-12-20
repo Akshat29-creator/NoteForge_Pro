@@ -12,9 +12,11 @@ import shutil
 from pathlib import Path
 
 import httpx
-import pymupdf
+import pypdfium2 as pdfium
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 BASE = "http://127.0.0.1:8000"
 FIXTURES = Path(r"d:\notemaking\tests\fixtures")
@@ -33,8 +35,12 @@ OUTLINE_300W = """# Binary Search Study Outline
 """
 
 
+def _pdf_esc(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
 def _build_10page_ml_pdf(out_path: Path) -> None:
-    doc = pymupdf.open()
+    writer = PdfWriter()
     topics = [
         ("Introduction to Supervised Learning", "Supervised learning fits f_theta(x) -> y from labeled pairs {(x_i, y_i)}.\nKey components: hypothesis class, loss function L(theta), optimizer, generalization gap."),
         ("Linear Regression & Mean Squared Error", "Model: y_hat = w^T x + b.\nMSE Loss: J(w, b) = (1/m) * sum((y_hat_i - y_i)^2).\nAssumptions: linearity, homoscedasticity, independent residuals, low multicollinearity."),
@@ -47,12 +53,22 @@ def _build_10page_ml_pdf(out_path: Path) -> None:
         ("Decision Trees & Random Forests", "Splits maximize information gain (entropy/Gini reduction).\nRandom Forests bag deep trees + feature subsampling to slash variance without increasing bias."),
         ("Neural Networks & Backpropagation", "Forward pass: z^[l] = W^[l] a^[l-1] + b^[l], a^[l] = ReLU(z^[l]).\nBackprop applies the chain rule layer by layer from loss back to weights. Watch for vanishing/exploding gradients."),
     ]
+    font_dict = DictionaryObject(
+        {NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"), NameObject("/BaseFont"): NameObject("/Helvetica")}
+    )
     for idx, (title, body) in enumerate(topics, start=1):
-        pg = doc.new_page()
-        pg.insert_text((48, 68), f"Lecture Page {idx}: {title}", fontsize=17)
-        pg.insert_text((48, 108), f"## {title}\n\n{body}\n\nKey takeaway: verify validation curves before tuning hyperparameters.", fontsize=11.5)
-    doc.save(str(out_path))
-    doc.close()
+        pg = writer.add_blank_page(width=595, height=842)
+        pg[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_dict})})
+        ops = [f"BT /F1 17 Tf 48 774 Td ({_pdf_esc(f'Lecture Page {idx}: {title}')}) Tj ET"]
+        y = 734
+        for line in f"## {title}\n\n{body}\n\nKey takeaway: verify validation curves before tuning hyperparameters.".splitlines():
+            ops.append(f"BT /F1 11.5 Tf 48 {y} Td ({_pdf_esc(line)}) Tj ET")
+            y -= 16
+        stream = DecodedStreamObject()
+        stream.set_data("\n".join(ops).encode("latin-1", "replace"))
+        pg[NameObject("/Contents")] = writer._add_object(stream)
+    with out_path.open("wb") as fh:
+        writer.write(fh)
 
 
 HLD_TRANSCRIPT = """# System Design Transcript: Distributed URL Shortener (TinyURL)
@@ -115,7 +131,9 @@ def main() -> None:
     ml_pdf_path = FIXTURES / "ml_lecture_10pages.pdf"
     _build_10page_ml_pdf(ml_pdf_path)
     shutil.copy2(ml_pdf_path, SAMPLES / "fixture_ml_lecture_10pages.pdf")
-    print(f"Created 10-page ML lecture PDF fixture ({len(pymupdf.open(str(ml_pdf_path)))} pages)")
+    doc_chk = pdfium.PdfDocument(str(ml_pdf_path))
+    print(f"Created 10-page ML lecture PDF fixture ({len(doc_chk)} pages)")
+    doc_chk.close()
 
     with httpx.Client(timeout=240.0) as client:
         # ---------- TEST 1: ~300-word Binary Search Outline ----------
@@ -202,10 +220,10 @@ def main() -> None:
         ("acceptance_2_ml_notes.pdf", "at2"),
         ("acceptance_3_system_design.pdf", "at3"),
     ]:
-        doc = pymupdf.open(str(SAMPLES / pdf_name))
+        doc = pdfium.PdfDocument(str(SAMPLES / pdf_name))
         for i in range(min(3, len(doc))):
             out_png = f"{prefix}_p{i+1}.png"
-            doc[i].get_pixmap(dpi=120).save(str(SAMPLES / out_png))
+            doc[i].render(scale=120 / 72.0).to_pil().save(str(SAMPLES / out_png))
             shutil.copy2(SAMPLES / out_png, ART / out_png)
         doc.close()
 

@@ -59,7 +59,7 @@ This file lists the licenses of direct Python dependencies, frontend dependencie
 | `pytest` | 9.2.0 | MIT |
 | `pytest-asyncio` | 1.5.0 | Apache-2.0 |
 
-*(Note: 4 legacy manual scripts under `tests/smoke/` still import `fitz`/`pymupdf` and are not part of the Docker image or automated test suite.)*
+*(All legacy manual scripts under `tests/smoke/` have also been ported from `fitz`/`pymupdf` to `pypdfium2` + `pypdf` — zero `pymupdf`/`fitz` imports remain in the repository.)*
 
 ---
 
