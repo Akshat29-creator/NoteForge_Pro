@@ -1,0 +1,15 @@
+flowchart TB
+    subgraph USER["User Plane (nf_user cookie, Path=/)"]
+      US["/signup (always normal user)"] --> UL["/login (password + recovery codes)"]
+      UL --> UAPP["/app (RLS app.current_user_id)"]
+    end
+    subgraph ADMIN["Admin Plane (nf_admin cookie, Path=/admin)"]
+      EB["Env bootstrap (1 owner if 0 admins)"] --> FL["First login: force pw change + TOTP QR"]
+      FL --> AC["/admin console (admin_meta_* views only)"]
+      AC --> INV["Owner invites admin (step-up re-auth)"]
+      INV --> PEN["Invitee sets pw + TOTP -> PENDING"]
+      PEN --> APR["Second admin approves -> ACTIVE"]
+      APR --> AC
+    end
+    US -. "fails generically" .-> AC
+    EB -. "fails generically" .-> UL

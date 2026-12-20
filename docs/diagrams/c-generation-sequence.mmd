@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant U as User UI
+    participant A as FastAPI App
+    participant G as GPU Scheduler
+    participant O as Host Ollama
+    participant C as Host ComfyUI
+    participant P as Playwright CPU
+    participant M as MinIO + Postgres
+
+    U->>A: POST /api/pipeline/run (request_id)
+    A->>A: Analyze + Advisor (clarify if <15 words)
+    A->>G: Request inference slot
+    G->>O: Extract facts & Plan outline
+    O-->>A: JSON facts + sections + image slots
+    loop Each section (SSE stream)
+      A->>O: Write section (non-thinking, temp 0.7)
+      O-->>U: stream tokens + stage timestamps
+    end
+    A->>A: Validate Mermaid, Python sandbox, provenance
+    opt Image slots planned
+      G->>O: Unload LLM (keep_alive=0)
+      G->>C: Generate 3 candidates/slot + QA checks
+      C-->>G: Free VRAM
+      G->>O: Reload only if Thorough/later LLM stage
+    end
+    A->>P: Render PDF (--disable-gpu) + PDF Lint
+    A->>M: Store PDF + metadata + job events (FORCE RLS)
+    A-->>U: event: done (page_count, stages)

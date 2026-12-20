@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> LLMLoaded : Q&A (P0) > Edit (P1) > Generate (P2)
+    LLMLoaded --> LLMLoaded : Serve queued LLM job by priority
+    LLMLoaded --> UnloadingLLM : Image job (P3) & low free VRAM
+    UnloadingLLM --> ImageGen : keep_alive=0 verified
+    ImageGen --> FreeingComfy : Candidates scored & saved
+    FreeingComfy --> Idle : Fast preset / queue empty
+    FreeingComfy --> ReloadingLLM : Balanced/Thorough stage pending
+    ReloadingLLM --> LLMLoaded : Model warm
+    LLMLoaded --> Idle : Auto-offload complete
