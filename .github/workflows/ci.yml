@@ -40,13 +40,24 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt ruff mypy types-PyYAML pip-audit pip-licenses
+          playwright install --with-deps chromium
       - name: Ruff lint
         run: ruff check backend worker evals tests/unit scripts
       - name: Mypy type check
         run: mypy --config-file=pyproject.toml
-      - name: Unit tests (mocked Ollama)
-        run: pytest tests/unit -q
+      - name: Unit tests (offline; live HTTP/RLS & Mermaid JS suites run via docker compose --profile test run --rm test-runner)
+        env:
+          PYTHONPATH: .
+        run: >
+          python -m pytest tests/unit -q
+          --ignore=tests/unit/test_admin_isolation.py
+          --ignore=tests/unit/test_phase_a_security.py
+          --ignore=tests/unit/test_m3_render.py
+          --ignore=tests/unit/test_mermaid_fix.py
+          -k "not test_item3_idempotent_send_guard"
       - name: Golden eval suite (mock mode)
+        env:
+          PYTHONPATH: .
         run: python evals/run.py --mode mock --report /tmp/eval_report.md
       - name: Dependency audit (pip-audit)
         run: pip-audit -r requirements.txt || true
