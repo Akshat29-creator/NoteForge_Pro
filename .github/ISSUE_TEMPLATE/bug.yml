@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a defect in NoteForge Pro
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start stack with docker compose up -d --wait
+        2. Upload fixture ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Studio / Chat / Streaming
+        - PDF Rendering / Themes / Lint
+        - Input Extraction / OCR
+        - Length Advisor / Design Director
+        - ComfyUI Illustrations / GPU Hand-off
+        - Auth / RLS / Admin Console
+        - Docker / Compose / Backups
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS, GPU/VRAM, RAM, Docker version, Ollama model (do NOT paste .env secrets)"
+    validations:
+      required: true
