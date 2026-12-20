@@ -1,0 +1,22 @@
+id: ml_03_decision_trees
+category: ml
+mode_id: cs_aiml
+target_pages: 2
+title: Decision Trees
+source_text: Decision trees recursively split features to reduce impurity (Gini or
+  Entropy). High max_depth overfits training noise; pruning and min_samples_leaf reduce
+  variance. Random Forest bags many trees to lower variance without scaling features.
+expected_sections:
+- Intuition
+- Evaluation
+expected_terms:
+- Gini
+- Entropy
+- overfit
+- variance
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: How do you reduce overfitting in a decision tree?
+  must_contain: pruning

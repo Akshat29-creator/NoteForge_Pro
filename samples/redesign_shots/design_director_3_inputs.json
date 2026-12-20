@@ -1,0 +1,176 @@
+[
+  {
+    "input": "binary_search_outline",
+    "theme": "terminal",
+    "theme_name": "Terminal",
+    "accent": "#15803D",
+    "layout": "flowing",
+    "density": "comfortable",
+    "code_theme": "dark",
+    "cover_style": "terminal_prompt",
+    "reason": "Terminal: DSA with 8 lines of code & debugger traces.",
+    "alternatives": [
+      {
+        "id": "blueprint",
+        "name": "Blueprint",
+        "swatch": [
+          "#F4F8FC",
+          "#1565C0",
+          "#00A3A3"
+        ],
+        "tagline": "Drafting-grid paper, Space Grotesk + IBM Plex Sans/Mono, technical frames for architecture",
+        "print_warning": false
+      },
+      {
+        "id": "parchment",
+        "name": "Parchment",
+        "swatch": [
+          "#FBF8F1",
+          "#C2532D",
+          "#3E6B5A"
+        ],
+        "tagline": "Warm book-like paper, Fraunces + Source Serif 4, ruled chapter openers with big numerals",
+        "print_warning": false
+      }
+    ],
+    "chosen_meta": {
+      "id": "terminal",
+      "name": "Terminal",
+      "swatch": [
+        "#0B1020",
+        "#16A34A",
+        "#F59E0B"
+      ],
+      "tagline": "Mono labels, emerald + amber accents, #0B1020 code cards & debugger trace tables",
+      "print_warning": false
+    },
+    "inputs_summary": {
+      "domain": "dsa",
+      "note_mode": "auto",
+      "word_count": 95,
+      "code_lines": 8,
+      "table_count": 0,
+      "equation_count": 0,
+      "diagram_count": 0,
+      "length_choice": "standard",
+      "purpose": "deep_study",
+      "medium": "auto"
+    }
+  },
+  {
+    "input": "ml_lecture",
+    "theme": "neural",
+    "theme_name": "Neural",
+    "accent": "#6D28D9",
+    "layout": "flowing",
+    "density": "comfortable",
+    "code_theme": "dark",
+    "cover_style": "neural_network",
+    "reason": "Neural: AIML notes with 5 equations & ML framing.",
+    "alternatives": [
+      {
+        "id": "academic_ink",
+        "name": "Academic Ink",
+        "swatch": [
+          "#14213D",
+          "#4F46E5",
+          "#0EA5E9"
+        ],
+        "tagline": "Source Serif 4 headings, Inter body, crisp university exam-sheet hierarchy",
+        "print_warning": false
+      },
+      {
+        "id": "blueprint",
+        "name": "Blueprint",
+        "swatch": [
+          "#F4F8FC",
+          "#1565C0",
+          "#00A3A3"
+        ],
+        "tagline": "Drafting-grid paper, Space Grotesk + IBM Plex Sans/Mono, technical frames for architecture",
+        "print_warning": false
+      }
+    ],
+    "chosen_meta": {
+      "id": "neural",
+      "name": "Neural",
+      "swatch": [
+        "#6D28D9",
+        "#0D9488",
+        "#FAF9FF"
+      ],
+      "tagline": "Violet-to-teal gradient cover, Space Grotesk + Source Serif 4, equation boxes & node network",
+      "print_warning": false
+    },
+    "inputs_summary": {
+      "domain": "aiml",
+      "note_mode": "auto",
+      "word_count": 50,
+      "code_lines": 0,
+      "table_count": 0,
+      "equation_count": 5,
+      "diagram_count": 0,
+      "length_choice": "standard",
+      "purpose": "deep_study",
+      "medium": "auto"
+    }
+  },
+  {
+    "input": "system_design_transcript",
+    "theme": "blueprint",
+    "theme_name": "Blueprint",
+    "accent": "#1565C0",
+    "layout": "flowing",
+    "density": "comfortable",
+    "code_theme": "dark",
+    "cover_style": "technical_grid",
+    "reason": "Blueprint: HLD with 4 architecture/technical diagrams.",
+    "alternatives": [
+      {
+        "id": "terminal",
+        "name": "Terminal",
+        "swatch": [
+          "#0B1020",
+          "#16A34A",
+          "#F59E0B"
+        ],
+        "tagline": "Mono labels, emerald + amber accents, #0B1020 code cards & debugger trace tables",
+        "print_warning": false
+      },
+      {
+        "id": "parchment",
+        "name": "Parchment",
+        "swatch": [
+          "#FBF8F1",
+          "#C2532D",
+          "#3E6B5A"
+        ],
+        "tagline": "Warm book-like paper, Fraunces + Source Serif 4, ruled chapter openers with big numerals",
+        "print_warning": false
+      }
+    ],
+    "chosen_meta": {
+      "id": "blueprint",
+      "name": "Blueprint",
+      "swatch": [
+        "#F4F8FC",
+        "#1565C0",
+        "#00A3A3"
+      ],
+      "tagline": "Drafting-grid paper, Space Grotesk + IBM Plex Sans/Mono, technical frames for architecture",
+      "print_warning": false
+    },
+    "inputs_summary": {
+      "domain": "hld",
+      "note_mode": "auto",
+      "word_count": 50,
+      "code_lines": 0,
+      "table_count": 0,
+      "equation_count": 0,
+      "diagram_count": 4,
+      "length_choice": "standard",
+      "purpose": "deep_study",
+      "medium": "auto"
+    }
+  }
+]

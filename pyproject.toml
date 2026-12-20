@@ -1,0 +1,32 @@
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    "ignore::DeprecationWarning:starlette.*",
+    "ignore::FutureWarning:fitz.*",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+explicit_package_bases = true
+warn_return_any = false
+warn_unused_ignores = true
+ignore_missing_imports = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+files = [
+    "backend/security",
+    "backend/durable",
+    "backend/observability",
+    "backend/retrieval",
+    "backend/prompt_engine",
+    "evals",
+]

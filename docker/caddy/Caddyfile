@@ -1,0 +1,34 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	encode zstd gzip
+
+	request_body {
+		max_size 55MB
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# SSE endpoints: explicitly disable buffering for smooth token streaming
+	@sse path /api/pipeline/run /api/chat/stream /api/durable/stream/* /admin/api/overview/stream
+	reverse_proxy @sse app:8000 {
+		flush_interval -1
+		transport http {
+			read_timeout 600s
+			write_timeout 600s
+		}
+	}
+
+	reverse_proxy app:8000 {
+		flush_interval -1
+	}
+}

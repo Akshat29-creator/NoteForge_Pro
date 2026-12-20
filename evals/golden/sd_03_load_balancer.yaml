@@ -1,0 +1,22 @@
+id: sd_03_load_balancer
+category: system_design
+mode_id: cs_hld
+target_pages: 2
+title: Load Balancer Design
+source_text: 'L4 load balancers route by IP/port TCP/UDP (fast, low CPU). L7 inspects
+  HTTP path/headers for smart routing and SSL termination. Algorithms: round robin,
+  least connections, weighted, IP hash. Active GET /health checks drop unhealthy backends.'
+expected_sections:
+- Requirements
+- Trade-offs
+expected_terms:
+- L4
+- L7
+- least connections
+- health
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: Which layer inspects HTTP headers?
+  must_contain: L7

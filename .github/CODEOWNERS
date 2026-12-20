@@ -1,0 +1,11 @@
+# Default repository ownership
+* @akshat-awasthi
+
+# Security-sensitive areas require explicit review
+/migrations/ @akshat-awasthi
+/backend/auth/ @akshat-awasthi
+/backend/admin/ @akshat-awasthi
+/backend/db/ @akshat-awasthi
+/backend/security/ @akshat-awasthi
+/docker/ @akshat-awasthi
+/.github/ @akshat-awasthi

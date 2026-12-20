@@ -1,0 +1,93 @@
+# NoteForge Pro — Per-Stage Sampling Profiles (Qwen 3.5 9B on 8 GB VRAM)
+# GUARDRAIL: Never set temperature <= 0.3 for free-text writing/repair (causes repetition loops).
+
+version: 1
+model_default: "qwen3.5:9b"
+min_writing_temperature: 0.35
+
+token_budget_default:
+  num_ctx: 8192
+  system_style: 900
+  mode: 500
+  example: 800
+  glossary: 200
+  facts: 2000
+  task: 300
+  output_reserve: 2500
+
+profiles:
+  extract:
+    temperature: 0.6
+    top_p: 0.8
+    top_k: 20
+    presence_penalty: 1.0
+    think: false
+    schema_constrained: true
+    stream: false
+  plan:
+    temperature: 0.6
+    top_p: 0.8
+    top_k: 20
+    presence_penalty: 1.0
+    think: false
+    think_in_thorough: true
+    schema_constrained: true
+    stream: false
+  write:
+    temperature: 0.7
+    top_p: 0.8
+    top_k: 20
+    presence_penalty: 1.2
+    presence_penalty_retry: 1.5
+    think: false
+    schema_constrained: false
+    stream: true
+  critique:
+    temperature: 0.6
+    top_p: 0.8
+    top_k: 20
+    presence_penalty: 1.0
+    think: false
+    think_in_thorough: true
+    schema_constrained: true
+    stream: false
+  repair:
+    temperature: 0.6
+    top_p: 0.8
+    top_k: 20
+    presence_penalty: 1.2
+    think: false
+    schema_constrained: false
+    stream: false
+  tldr:
+    temperature: 0.7
+    top_p: 0.8
+    top_k: 20
+    presence_penalty: 1.2
+    candidates: 3
+    think: false
+    schema_constrained: true
+    stream: false
+
+repetition_guard:
+  ngram_size: 8
+  max_ngram_repeats: 3
+  max_identical_lines: 3
+  retry_presence_penalty: 1.5
+
+speed_presets:
+  fast:
+    stages: ["extract", "plan", "write", "validate", "assemble"]
+    critique_mode: "none"
+    think_plan_critique: false
+    max_repair_rounds: 0
+  balanced:
+    stages: ["extract", "plan", "write", "validate", "critique", "repair", "assemble"]
+    critique_mode: "on_warning"
+    think_plan_critique: false
+    max_repair_rounds: 2
+  thorough:
+    stages: ["extract", "plan", "write", "validate", "critique", "repair", "assemble"]
+    critique_mode: "always"
+    think_plan_critique: true
+    max_repair_rounds: 2

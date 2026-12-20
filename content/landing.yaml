@@ -1,0 +1,235 @@
+# NoteForge Pro — Editable Landing Page & About Content
+# Edit text here without touching React code. Rebuild or run scripts/build_landing_data.py to sync.
+
+seo:
+  title: "NoteForge Pro — Local AI Study Notes Studio by Akshat Awasthi"
+  description: "Turn raw notes, PDFs, slides, screenshots, and handwriting into print-ready study PDFs in 10 designed themes — with optional local AI illustrations — 100% locally on your own machine. No cloud. No API keys."
+  og_image: "/landing/themes/parchment_flowing.webp"
+
+nav:
+  links:
+    - { label: "Features", href: "#features" }
+    - { label: "How it works", href: "#how-it-works" }
+    - { label: "Themes", href: "#themes" }
+    - { label: "Under the hood", href: "#under-the-hood" }
+    - { label: "FAQ", href: "#faq" }
+
+hero:
+  badge: "100% Local · Zero Cloud · Built by Akshat Awasthi"
+  headline: "Turn raw notes into beautiful study PDFs. Privately, on your own machine."
+  subhead: "NoteForge Pro reads your PDFs, slides, screenshots and handwriting, writes structured notes live, generates optional explanatory images locally via ComfyUI, and exports print-ready PDFs in 10 designed themes. No cloud. No API keys."
+  primary_cta: "Get started"
+  secondary_cta: "See how it works"
+  static_primary_cta: "View on GitHub"
+  static_secondary_cta: "Install guide"
+
+trust:
+  stats:
+    - { value: 100, suffix: "%", label: "local" }
+    - { value: 10, suffix: "", label: "PDF themes" }
+    - { value: 0, suffix: "", label: "API keys" }
+    - { value: 1, suffix: "+", label: "Multi-user" }
+  marquee_items:
+    - "PDF"
+    - "DOCX"
+    - "PPTX"
+    - "XLSX"
+    - "CSV"
+    - "EPUB"
+    - "HTML"
+    - "Code"
+    - "Screenshots"
+    - "Handwriting"
+    - "Markdown"
+    - "JSON"
+
+how_it_works:
+  eyebrow: "Workflow"
+  title: "From messy dump to print-ready study book in four calm steps."
+  steps:
+    - number: "01"
+      title: "Drop anything"
+      description: "Paste raw text, press Ctrl+V for screenshots, or drag in PDFs, slide decks, spreadsheets, code, and handwritten scans. An inspector warns about blurry pages before generation starts."
+      tag: "Universal Input"
+    - number: "02"
+      title: "AI understands and plans"
+      description: "Deterministic metrics count topics, code lines, equations, and images. The Length Advisor suggests honest page counts (no padding allowed unless you opt in) and picks the matching CS mode."
+      tag: "Length Advisor"
+    - number: "03"
+      title: "Notes write live"
+      description: "Tokens stream into a flicker-free document panel with callouts, KaTeX equations, dry-run tables, syntax-highlighted code, validated Mermaid diagrams, and optional local AI illustrations."
+      tag: "Live Streaming"
+    - number: "04"
+      title: "Design Director picks the theme and exports"
+      description: "Rule-first design selection chooses the best of 10 handcrafted themes, runs PDF Lint checks, and exports bookmarked A4/Letter PDFs with embedded offline fonts."
+      tag: "10 Themes + Lint"
+
+features:
+  eyebrow: "Everything inside"
+  title: "Built like a quiet studio. Engineered like a publishing tool."
+  cards:
+    - id: "universal"
+      title: "Universal input"
+      description: "PDF, DOCX, PPTX with speaker notes, XLSX tables, CSV, EPUB, HTML, code files, screenshots, and local vision OCR for handwritten scans."
+      span: "wide"
+    - id: "streaming"
+      title: "Live streaming"
+      description: "Continuous-scroll preview renders headings, tables, math, and diagrams the moment each block closes. Zero layout shift."
+      span: "normal"
+    - id: "advisor"
+      title: "Length Advisor"
+      description: "Deterministic metrics + no-padding rule suggest honest page targets before writing a single word."
+      span: "tall"
+    - id: "director"
+      title: "Auto Design Director"
+      description: "Matches domain, code ratio, equations, and medium (screen vs print) to the right theme with one-click swaps."
+      span: "normal"
+    - id: "cs_modes"
+      title: "CS-aware modes"
+      description: "Dedicated templates for DSA, AI/ML, System Design (HLD), LLD/OOP, Core CS, SQL, Web/Backend, DevOps, and Math for ML."
+      span: "normal"
+    - id: "verify_code"
+      title: "Verified code"
+      description: "Python snippets execute inside a restricted sandbox (temp dir, timeout, no network) to verify claimed outputs."
+      span: "normal"
+    - id: "diagrams"
+      title: "Validated diagrams"
+      description: "Every Mermaid diagram is sanitized and locally rendered. Syntax errors trigger exact error feedback with clean fallback."
+      span: "normal"
+    - id: "qa"
+      title: "Cited Q&A with source chips"
+      description: "Ask questions about your material without mutating the document. Answers trace back to source chunks."
+      span: "normal"
+    - id: "speeds"
+      title: "Speed presets"
+      description: "Switch between Fast, Balanced, Thorough, and Illustrated depending on your deadline and GPU budget."
+      span: "normal"
+    - id: "exports"
+      title: "Rich exports"
+      description: "Bookmarked PDF, Markdown, single-file HTML, DOCX, per-page PNG ZIP, Anki CSV flashcards, JSON, and full project ZIP."
+      span: "normal"
+    - id: "multiuser"
+      title: "Private multi-user workspaces"
+      description: "Argon2id auth, HttpOnly sessions, CSRF protection, per-user SQLite/FTS scoping, and isolated file storage on disk."
+      span: "wide"
+    - id: "illustrations"
+      title: "Local AI image generation"
+      description: "Optional opt-in illustrations via local ComfyUI (FLUX.2 Klein 4B FP8). Auto mode picks where visuals help most, embeds them inline, and unloads VRAM right after."
+      span: "normal"
+
+themes_section:
+  eyebrow: "Design System"
+  title: "Ten distinct PDF themes, not ten color swaps."
+  subtitle: "Each preview below is rendered directly by NoteForge Pro's own headless PDF engine with bundled OFL fonts."
+
+cs_section:
+  eyebrow: "Built for Computer Science"
+  title: "Structure that matches how engineers actually study."
+  subtitle: "Auto-detects the domain behind the scenes and formats dry runs, equations, capacity math, and architecture diagrams natively."
+
+architecture:
+  eyebrow: "Under the hood"
+  title: "Engineered for 8 GB GPUs, strict isolation, and zero network calls."
+  subtitle: "A modular Python + React stack orchestrated deterministically without brittle tool-calling loops."
+  cards:
+    - title: "Event-sourced resumable jobs"
+      description: "Stage-by-stage SSE timelines record real start/end timestamps, persist partial documents on interruption, and deduplicate sends via client request IDs."
+    - title: "Fair GPU scheduler"
+      description: "A single shared inference slot protects 8 GB VRAM across Ollama and optional ComfyUI image generation, automatically offloading models after each run, prioritizing Q&A, and reporting queue ETA."
+    - title: "PDF Lint & verification harness"
+      description: "Automated checks verify content-box bounds, embedded fonts, bookmarks, WCAG AA contrast, empty callouts, and page balance on real rendered PDFs."
+    - title: "Retrieval with provenance"
+      description: "Structure-aware chunking feeds scoped SQLite FTS5 indexes (with safe symbol fallback for C++ and O(n)) so every claim links back to a source chunk."
+    - title: "Security hardening"
+      description: "Argon2id hashing, server-side hashed session tokens, rotation on login, rate limiting/lockout, CSRF enforcement, strict CSP, and traversal-proof paths."
+    - title: "Observability"
+      description: "Live tokens/sec, GPU VRAM, RAM, CPU telemetry, offline diagnostics JSON, and per-user disk quota accounting with zero external telemetry."
+
+privacy:
+  eyebrow: "Privacy & Security"
+  title: "Your notes never leave your computer."
+  subtitle: "No cloud endpoints, no analytics SDKs, no hidden keys. Every font, diagram renderer, and model runs on loopback."
+  items:
+    - title: "Per-user isolation"
+      description: "Every table row, FTS entry, and file under data/users/<id>/ is strictly scoped through a repository layer."
+    - title: "Offline recovery codes"
+      description: "No email server needed: 10 single-use recovery codes are shown once at signup and stored only as salted SHA-256 hashes."
+    - title: "Honest code sandbox"
+      description: "Python verification runs in a restricted sandbox, for your own notes only (isolated temp dir, 5 s timeout, no network) — never claimed as fully hardened VM isolation."
+    - title: "Zero telemetry"
+      description: "Default bind is 127.0.0.1. LAN sharing is off by default and always requires authentication."
+
+comparison:
+  eyebrow: "Honest Comparison"
+  title: "On your machine vs. in the cloud"
+  subtitle: "A straightforward trade-off summary so you know exactly what running locally gives you — and what it costs."
+  rows:
+    - metric: "Privacy"
+      local: "Files, scans, and notes stay on your disk"
+      cloud: "Uploaded to external servers for processing"
+    - metric: "Cost"
+      local: "Free software; only electricity & hardware you own"
+      cloud: "Ongoing subscriptions or per-token billing"
+    - metric: "Offline access"
+      local: "Works on flights, campus Wi-Fi drops, air-gapped PCs"
+      cloud: "Requires active internet connection"
+    - metric: "Speed"
+      local: "Depends on your GPU VRAM and quantization"
+      cloud: "Fast datacenter hardware regardless of laptop"
+    - metric: "Model size"
+      local: "Smaller 7B–14B class models — verify important facts"
+      cloud: "Much larger frontier models for broad reasoning"
+
+requirements:
+  eyebrow: "Requirements & Setup"
+  title: "Up and running locally in three commands."
+  specs:
+    - { label: "OS", value: "Windows 10 / 11" }
+    - { label: "GPU", value: "NVIDIA 8 GB VRAM recommended" }
+    - { label: "RAM", value: "16–32 GB system memory" }
+    - { label: "Runtime", value: "Ollama + Python 3.11+" }
+  steps:
+    - title: "1. Install Ollama & pull the default model"
+      command: "ollama pull qwen3.5:9b"
+    - title: "2. Install Python & Chromium renderer"
+      command: "pip install -r requirements.txt && playwright install chromium"
+    - title: "3. Launch NoteForge Pro locally"
+      command: "start.bat"
+
+faq:
+  eyebrow: "FAQ"
+  items:
+    - q: "Is it free?"
+      a: "Yes. NoteForge Pro runs entirely on your own hardware with open local models and bundled OFL fonts — no subscriptions and no API bills."
+    - q: "Does it send data anywhere?"
+      a: "No. All inference, OCR, Mermaid/KaTeX rendering, fonts, and PDF exports run on localhost. There are zero external CDNs or telemetry calls."
+    - q: "Which models work?"
+      a: "Any model installed in Ollama appears automatically in Settings. It defaults to qwen3.5:9b for native text + vision OCR on 8 GB VRAM GPUs."
+    - q: "Can several people use it?"
+      a: "Yes. Create accounts with isolated workspaces, per-user settings, quotas, and a shared fair GPU queue. Admins can manage users without seeing anyone's notes."
+    - q: "How accurate are the notes?"
+      a: "Local 9B models are great at structuring your material, but smaller than cloud models. NoteForge Pro uses provenance flags, formula symbol checks, Mermaid validation, and a Python verifier — still double-check critical exam facts."
+    - q: "Can it generate images locally?"
+      a: "Yes — optionally. When ComfyUI (FLUX.2 Klein 4B FP8) is configured locally, NoteForge Pro asks once before generating explanatory illustrations (Auto or fixed count), embeds them inline, and unloads the image model from VRAM afterward. Skip it anytime for pure text, code, and Mermaid notes."
+    - q: "Can I use my language or Hinglish?"
+      a: "Yes. NoteForge Pro detects input language including Hindi and Hinglish and bundles Noto Sans Devanagari across all 10 PDF themes."
+    - q: "How do I back up my data?"
+      a: "Open Account & Privacy and click Export ZIP to download every project, note, chat, preference, and uploaded file. SQLite backups are also saved before migrations."
+
+final_cta:
+  headline: "Your study desk deserves quiet tools and crisp paper."
+  subhead: "Create your local account in under a minute and turn your first PDF or outline into designed notes."
+  cta: "Create your account"
+  static_cta: "Get NoteForge Pro on GitHub"
+
+about:
+  eyebrow: "About the Builder"
+  title: "Akshat Awasthi"
+  paragraphs:
+    - "I'm a Software Engineering student (B.Tech CSE Core, CGPA 7.6/10, Aug 2023 – May 2027) at SRM Institute of Science and Technology (KTR Campus), Chennai, Tamil Nadu — building full-stack platforms, backend systems, and applied AI features across multi-agent LLM orchestration, local LLM inference, retrieval-augmented generation, and computer vision."
+    - "NoteForge Pro brings those pieces together for learners who want privacy-first study tools: messy PDFs, slides, screenshots, and handwriting go in; structured notes, verified code, validated diagrams, optional local ComfyUI illustrations, and print-ready themed PDFs come out — running 100% on an 8 GB laptop GPU."
+    - "Every layer — from the Argon2id auth repository and fair single-slot GPU scheduler to deterministic Mermaid sanitization, 10 structural PDF themes, and local Playwright linting — is engineered to stay transparent, inspectable, and completely under your control."
+  principles:
+    - { title: "Local by default", text: "Zero external requests, bundled fonts, and loopback-first networking." }
+    - { title: "Honest engineering", text: "No invented benchmarks, no padded outlines, and candid sandbox labels." }
+    - { title: "Craft over clutter", text: "Typography, whitespace, and clear visual hierarchy in both UI and PDF." }

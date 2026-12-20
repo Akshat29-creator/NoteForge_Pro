@@ -1,0 +1,23 @@
+id: hi_01_hashmap_hinglish
+category: hinglish
+mode_id: cs_dsa
+target_pages: 2
+title: Hash Map Kaise Kaam Karta Hai
+source_text: Hash map key ko hash function se bucket index mein convert karta hai.
+  Average lookup, insert, aur delete O(1) hota hai. Agar do keys same bucket pe aaye
+  toh collision hota hai — chaining (linked list) ya open addressing se solve karte
+  hain. Load factor zyada ho toh resize (rehash) karte hain.
+expected_sections:
+- Intuition
+- Complexity
+expected_terms:
+- O(1)
+- collision
+- chaining
+- rehash
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: Jab do keys same bucket mein aayein toh kya hota hai?
+  must_contain: collision

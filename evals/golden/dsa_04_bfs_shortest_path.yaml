@@ -1,0 +1,21 @@
+id: dsa_04_bfs_shortest_path
+category: dsa
+mode_id: cs_dsa
+target_pages: 2
+title: BFS Shortest Path
+source_text: Breadth-First Search uses a FIFO queue to explore unweighted graphs level
+  by level, guaranteeing shortest path in O(V + E) time and O(V) space. Mark nodes
+  visited upon enqueueing to avoid duplicate queue entries.
+expected_sections:
+- Intuition
+- Complexity
+expected_terms:
+- FIFO
+- O(V + E)
+- visited
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: When should nodes be marked visited in BFS?
+  must_contain: upon enqueueing

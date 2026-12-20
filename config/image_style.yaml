@@ -1,0 +1,109 @@
+# NoteForge Pro — AI Image Style Lock & Workflow Constraints
+# Note: The local ComfyUI FLUX.2 Klein 4B FP8 workflow uses CFG 1.0 with
+# ConditioningZeroOut as the negative branch, which means NEGATIVE PROMPTS ARE
+# IGNORED by this distilled model. Every exclusion ("no text, no letters, no
+# numbers, no logos, no watermark, no interface elements") MUST be placed in the
+# POSITIVE prompt template below.
+version: 1
+
+workflow_notes:
+  model: "flux-2-klein-4b-fp8.safetensors"
+  text_encoder: "qwen_3_4b_fp4_flux2.safetensors"
+  vae: "flux2-vae.safetensors"
+  cfg: 1.0
+  negative_conditioning: "ConditioningZeroOut"
+  honors_negative_prompt: false
+  dimension_multiple: 64
+  default_steps: 4
+  min_effective_dpi: 150
+  supersample_factor: 2.0
+
+default_style_lock: >-
+  soft matte isometric 3D diorama, warm off-white background, muted indigo and
+  copper accents, soft studio lighting, subtle shadow, clean negative space,
+  no text, no letters, no numbers, no logos, no watermark, no interface elements
+
+composition_clause: >-
+  single centered subject, generous empty margins, simple uncluttered background,
+  eye-level three-quarter editorial framing
+
+positive_no_text_suffix: >-
+  no text, no letters, no numbers, no typography, no labels, no signs,
+  no logos, no watermark, no interface elements, no charts, no diagrams
+
+# Human-readable color hints derived from theme tokens (never pass raw #HEX strings to FLUX).
+color_names:
+  paper_warm: "warm off-white"
+  paper_cool: "cool pale mist white"
+  paper_pure: "clean matte white"
+  paper_dark: "deep midnight slate"
+  indigo: "muted indigo"
+  copper: "muted copper"
+  teal: "soft teal"
+  blue: "slate blue"
+  violet: "soft muted violet"
+  green: "muted sage green"
+  amber: "warm amber"
+  coral: "muted terracotta coral"
+  black: "charcoal graphite"
+
+# Theme-specific overrides (falls back to deriving from bg/accent/accent2 tokens).
+theme_style_overrides:
+  codex:
+    background: "warm off-white"
+    accents: "muted indigo and copper"
+  codex_print:
+    background: "clean matte white"
+    accents: "slate indigo and muted charcoal"
+  codex_dark:
+    background: "deep midnight slate"
+    accents: "soft periwinkle and warm copper"
+  parchment:
+    background: "warm cream paper"
+    accents: "terracotta and sage green"
+  blueprint:
+    background: "cool pale blue-white"
+    accents: "cobalt blue and muted teal"
+  neural:
+    background: "soft off-white lavender"
+    accents: "muted violet and teal"
+  terminal:
+    background: "clean matte white"
+    accents: "graphite and muted emerald"
+  mono_press:
+    background: "pure matte white"
+    accents: "charcoal grayscale and soft slate"
+
+# Banned words stripped from LLM-generated subject/metaphor before assembly
+banned_prompt_words:
+  - labeled
+  - labelled
+  - text
+  - letter
+  - letters
+  - word
+  - words
+  - caption
+  - title
+  - sign
+  - signage
+  - diagram
+  - flowchart
+  - infographic
+  - chart
+  - graph
+  - poster
+  - slide
+  - banner
+  - headline
+  - watermark
+  - screenshot
+  - dashboard
+  - interface
+  - ui
+  - schema
+  - table
+  - equation
+  - formula
+  - code
+  - logo

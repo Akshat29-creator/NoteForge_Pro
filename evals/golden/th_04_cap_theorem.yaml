@@ -1,0 +1,22 @@
+id: th_04_cap_theorem
+category: theory
+mode_id: cs_core
+target_pages: 2
+title: CAP and PACELC
+source_text: 'During a network partition (P), distributed data stores choose between
+  Consistency (C) and Availability (A). PACELC extends CAP: Else (no partition), choose
+  between Latency (L) and Consistency (C). Example: DynamoDB/Cassandra tune toward
+  AP/EL.'
+expected_sections:
+- Definitions
+expected_terms:
+- partition
+- Consistency
+- Availability
+- PACELC
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: What does the ELC part of PACELC mean?
+  must_contain: Latency

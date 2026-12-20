@@ -1,0 +1,175 @@
+# NoteForge Pro — Deterministic AI Image Policy
+# Decides IF an image slot is allowed, how many, and where it may go.
+version: 1
+
+default_mode: balanced
+
+modes:
+  "off":
+    label: "Off"
+    description: "No AI-generated images. Diagrams use Mermaid/SVG only."
+    allow_cover: false
+    allow_opener: false
+    allow_analogy: false
+    user_cap: 0
+  cover_only:
+    label: "Cover only"
+    description: "Optional abstract cover motif only; zero body illustrations."
+    allow_cover: true
+    allow_opener: false
+    allow_analogy: false
+    user_cap: 0
+  balanced:
+    label: "Balanced"
+    description: "Up to floor(target_pages / 3) illustrations for real-world analogies or major openers."
+    allow_cover: true
+    allow_opener: true
+    allow_analogy: true
+    user_cap: 4
+  rich:
+    label: "Rich"
+    description: "More concrete analogy illustrations on longer guides (still strictly capped and rule-checked)."
+    allow_cover: true
+    allow_opener: true
+    allow_analogy: true
+    user_cap: 8
+
+# Strictly allowed image purposes. Anything else (diagram, schema, chart, architecture, code) is forbidden.
+allowed_purposes:
+  - cover
+  - opener
+  - analogy
+
+forbidden_purposes:
+  - requirements
+  - data_model
+  - schema
+  - code
+  - math
+  - formula
+  - capacity
+  - table
+  - diagram
+  - chart
+  - flow
+  - architecture
+  - ui
+  - wireframe
+  - screenshot
+  - text
+  - labels
+  - logo
+
+# Section headings matching any of these substrings are NEVER eligible for AI images.
+forbidden_section_keywords:
+  - requirement
+  - scope
+  - assumption
+  - trade-off
+  - tradeoff
+  - interview
+  - practice
+  - glossary
+  - quick revision
+  - key terms
+  - capacity
+  - estimation
+  - arithmetic
+  - data model
+  - schema
+  - api design
+  - endpoint
+  - code
+  - implementation
+  - complexity
+  - dry run
+  - formula
+  - math
+  - derivation
+  - architecture
+  - diagram
+  - flowchart
+  - checklist
+  - references
+  - contents
+  - table of contents
+  - failure mode
+  - scaling path
+  - common mistake
+  - pitfall
+  - edge case
+  - evaluation
+  - sql
+
+# Layouts that receive 0 AI body illustrations unless user explicitly overrides.
+zero_image_layouts:
+  - cheatsheet_2col
+  - cheatsheet_3col
+  - interview_card
+
+budget:
+  pages_per_image: 3         # max_images = min(user_cap, floor(target_pages / 3))
+  max_per_section: 1
+  min_distance_pages: 2      # minimum page gap between two generated body images
+  candidates_per_slot: 3
+  max_rounds: 2              # drop slot if no candidate passes after 2 rounds
+
+# Elements that force a section to be treated as technical/dense (prefer Mermaid/SVG/table).
+disqualifying_section_elements:
+  - code
+  - table
+  - sql
+  - schema
+  - formula
+  - mermaid
+  - svg-ds
+  - chart
+
+placement:
+  default_width_pct: 60      # 55-65% of content width, centered
+  min_width_pct: 50
+  max_width_pct: 65
+  opener_float_width_pct: 48
+  max_height_pct_of_content: 30
+  allow_after_last_section: false
+  forbidden_anchor_keywords:
+    - quick revision
+    - interview
+    - practice
+    - glossary
+    - capacity
+    - data model
+    - schema
+    - requirements
+    - assumptions
+  max_blank_space_pct: 35    # except cover and last page
+  mermaid_min_scale_pct: 70
+
+quality_checks:
+  min_laplacian_variance: 45.0
+  min_pixel_std: 8.0
+  max_blank_ratio: 0.96
+  dhash_size: 8
+  max_dhash_duplicate_dist: 8
+  max_palette_color_distance: 155.0
+  edge_margin_ratio: 0.04
+  max_edge_high_contrast_ratio: 0.55
+
+# Allowed aspect ratios (width:height) mapped to ComfyUI multiples of 64.
+aspect_ratios:
+  "16:9":
+    width: 1024
+    height: 576
+    printed_width_in: 4.3
+  "3:2":
+    width: 960
+    height: 640
+    printed_width_in: 4.3
+  "4:3":
+    width: 896
+    height: 672
+    printed_width_in: 4.1
+  "1:1":
+    width: 768
+    height: 768
+    printed_width_in: 3.6

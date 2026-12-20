@@ -1,0 +1,78 @@
+version: 1
+name: noteforge_golden_cs_v1
+
+cases:
+  - id: dsa_binary_search
+    mode_id: cs_dsa
+    domain: dsa
+    target_pages: 2
+    title: "Binary Search"
+    required_sections: ["Intuition", "Algorithm", "Code", "Complexity"]
+    glossary:
+      - { preferred: "binary search", aliases: ["bin search", "bsearch"] }
+    source_text: |
+      Binary search finds a target value inside a sorted array by halving the search interval each step.
+      It applies when the array is sorted or when a monotonic boolean predicate flips once across a range.
+      Maintain pointers lo = 0 and hi = len(nums) - 1. Compute mid = lo + (hi - lo) // 2 to avoid integer overflow.
+      If nums[mid] == target, return mid. If nums[mid] < target, set lo = mid + 1; else set hi = mid - 1.
+      Python code:
+      ```python
+      def binary_search(nums, target):
+          lo, hi = 0, len(nums) - 1
+          while lo <= hi:
+              mid = lo + (hi - lo) // 2
+              if nums[mid] == target:
+                  return mid
+              if nums[mid] < target:
+                  lo = mid + 1
+              else:
+                  hi = mid - 1
+          return -1
+
+      print(binary_search([1, 3, 5, 7, 9], 7))
+      ```
+      Expected output: 3
+      Complexity: Best O(1), Average O(log n), Worst O(log n), Space O(1), where n is the number of elements.
+      Edge cases: empty array returns -1; single element array checks index 0; off-by-one loop condition must use <=.
+      Practice problems: Search Insert Position (Easy), Find First and Last Position (Medium), Split Array Largest Sum (Hard).
+
+  - id: aiml_logistic_regression
+    mode_id: cs_aiml
+    domain: aiml
+    target_pages: 2
+    title: "Logistic Regression"
+    required_sections: ["Intuition", "Math", "Evaluation", "Pitfalls"]
+    glossary:
+      - { preferred: "gradient descent", aliases: ["GD optimizer"] }
+    source_text: |
+      Logistic regression is a linear binary classifier that maps a weighted sum of input features through the sigmoid function to produce a probability in (0, 1).
+      Formula:
+      $$p(y=1 \mid x) = \frac{1}{1 + e^{-(w^T x + b)}}$$
+      Here x = input feature vector, w = learned weight vector, b = bias scalar, and y = binary label in {0, 1}.
+      Loss function: binary cross-entropy loss minimized using gradient descent.
+      Hyperparameters: learning rate controls step size; C or L2 penalty controls regularization strength.
+      Evaluation metrics: precision, recall, F1 score, and ROC-AUC.
+      Strengths: fast, interpretable, outputs calibrated probabilities. Weaknesses: assumes linear decision boundary in feature space.
+      Pitfalls: unscaled features slow convergence and distort L2 regularization; watch class imbalance.
+      Overfitting occurs when weights grow large with many features; L2 regularization reduces variance.
+
+  - id: hld_url_shortener
+    mode_id: cs_hld
+    domain: hld
+    target_pages: 3
+    title: "URL Shortener"
+    required_sections: ["Requirements", "Architecture", "Trade-offs"]
+    glossary:
+      - { preferred: "load balancer", aliases: ["LB server"] }
+    source_text: |
+      Design a URL shortener that creates short aliases for long URLs and redirects users quickly.
+      Functional requirements: POST /api/shorten creates a short code; GET /{code} returns HTTP 302 redirect.
+      Non-functional requirements: read latency under 20 ms p99, high availability, durable mapping storage.
+      Assumptions given: 1,000,000 new URLs per day and 100:1 read-to-write ratio.
+      Capacity math:
+      1,000,000 writes/day / 86,400 s/day = 11.6 writes/s average.
+      100,000,000 reads/day / 86,400 s/day = 1,157 reads/s average.
+      Architecture: Clients hit a load balancer, which routes to stateless API servers backed by Redis read-through cache and sharded PostgreSQL/NoSQL storage.
+      Trade-offs: HTTP 301 enables browser caching (less analytics), while HTTP 302 hits the server every time (accurate click tracking).
+      Failure modes: cache stampede on hot keys, database primary failover, hash collision handling.
+      Scaling path: v1 single DB + API, 10x read replicas + Redis cluster, 100x multi-region CDN edge redirects.

@@ -1,0 +1,29 @@
+id: dsa_01_binary_search
+category: dsa
+mode_id: cs_dsa
+target_pages: 2
+title: Binary Search
+source_text: "Binary search locates a target in a sorted array by halving [lo, hi]\
+  \ each step. mid = lo + (hi - lo) // 2 avoids overflow. Best O(1), avg/worst O(log\
+  \ n), space O(1). Edge cases: empty array returns -1, loop uses <=.\n```python\n\
+  def bs(a, t):\n    lo, hi = 0, len(a)-1\n    while lo <= hi:\n        m = lo + (hi\
+  \ - lo)//2\n        if a[m] == t: return m\n        if a[m] < t: lo = m + 1\n  \
+  \      else: hi = m - 1\n    return -1\nprint(bs([1,3,5,7], 5))\n# Expected Output:\
+  \ 2\n```"
+expected_sections:
+- Intuition
+- Algorithm
+- Code
+- Complexity
+expected_terms:
+- O(log n)
+- O(1)
+- sorted
+- lo
+- hi
+expect_code: true
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: How do we avoid integer overflow in midpoint calculation?
+  must_contain: overflow

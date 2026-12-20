@@ -1,0 +1,6 @@
+# Binary Search Lecture Notes
+
+Binary search finds a target inside a sorted array in O(log n) time and O(1) space.
+Key invariant: if target exists, it is inside [low, high].
+Common bug: integer overflow with (low + high) / 2 in C++/Java; use low + (high - low) // 2.
+Edge cases: empty array, single element, target absent, duplicate boundaries.

@@ -1,0 +1,23 @@
+id: sd_02_rate_limiter
+category: system_design
+mode_id: cs_hld
+target_pages: 2
+title: Distributed Rate Limiter
+source_text: Token bucket allows bursts up to bucket capacity while refilling at fixed
+  rate. Sliding window counter reduces boundary spike compared to fixed window. Store
+  counters in Redis using atomic Lua scripts to eliminate race conditions across gateway
+  nodes.
+expected_sections:
+- Requirements
+- Architecture
+- Trade-offs
+expected_terms:
+- Token bucket
+- Redis
+- Lua
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: How are race conditions avoided in distributed Redis counters?
+  must_contain: Lua scripts

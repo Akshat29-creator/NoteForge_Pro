@@ -1,0 +1,53 @@
+{
+  "hardware": "RTX 5060 Laptop GPU (8151 MiB VRAM), 31.3 GB RAM, Windows",
+  "pdf_render_disable_gpu": [
+    {
+      "theme": "codex",
+      "pages": 2,
+      "total_s": 0.716,
+      "s_per_page": 0.358,
+      "pdf_kb": 110.4
+    },
+    {
+      "theme": "codex_print",
+      "pages": 2,
+      "total_s": 0.632,
+      "s_per_page": 0.316,
+      "pdf_kb": 98.3
+    },
+    {
+      "theme": "parchment",
+      "pages": 2,
+      "total_s": 0.639,
+      "s_per_page": 0.319,
+      "pdf_kb": 93.6
+    },
+    {
+      "theme": "blueprint",
+      "pages": 2,
+      "total_s": 0.62,
+      "s_per_page": 0.31,
+      "pdf_kb": 137.7
+    }
+  ],
+  "llm_measured_qwen3_5_9b": [
+    {
+      "preset": "single_shot_baseline",
+      "latency_s": 21.67,
+      "peak_vram_mib": 6768,
+      "repair_rounds": 0
+    },
+    {
+      "preset": "staged_fast",
+      "latency_s": 64.51,
+      "peak_vram_mib": 6804,
+      "repair_rounds": 0
+    },
+    {
+      "preset": "staged_balanced",
+      "latency_s": 66.84,
+      "peak_vram_mib": 6804,
+      "repair_rounds": 1
+    }
+  ]
+}

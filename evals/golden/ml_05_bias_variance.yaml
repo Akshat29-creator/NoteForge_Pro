@@ -1,0 +1,23 @@
+id: ml_05_bias_variance
+category: ml
+mode_id: cs_aiml
+target_pages: 2
+title: Bias-Variance Tradeoff
+source_text: Expected generalization error decomposes into Bias^2 + Variance + irreducible
+  noise. High bias causes underfitting (model too simple). High variance causes overfitting
+  (model memorizes training noise). Regularization increases bias slightly to reduce
+  variance.
+expected_sections:
+- Intuition
+- Pitfalls
+expected_terms:
+- Bias
+- Variance
+- underfitting
+- overfitting
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: What are the three components of expected error?
+  must_contain: irreducible noise

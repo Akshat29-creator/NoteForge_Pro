@@ -1,0 +1,21 @@
+id: sd_04_notification_queue
+category: system_design
+mode_id: cs_hld
+target_pages: 2
+title: Notification Service
+source_text: Fan-out via Kafka message queue decouples API intake from slow APNs/FCM/SMS
+  workers. Add dead-letter queue (DLQ) for poison messages after exponential backoff
+  retries. Deduplicate using idempotency keys per notification event.
+expected_sections:
+- Requirements
+- Architecture
+expected_terms:
+- Kafka
+- DLQ
+- idempotency
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: How are failing poison messages handled?
+  must_contain: dead-letter queue

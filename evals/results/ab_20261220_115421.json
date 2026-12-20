@@ -1,0 +1,66 @@
+{
+  "timestamp": "20261220_115421",
+  "model": "qwen3.5:9b",
+  "speed_preset": "fast",
+  "cases_run": [
+    "dsa_binary_search"
+  ],
+  "baseline_avg": {
+    "format_valid": 1.0,
+    "required_section_coverage": 0.75,
+    "mermaid_render_rate": 1.0,
+    "katex_valid": 1.0,
+    "code_verify_pass_rate": 1.0,
+    "fact_coverage": 1.0,
+    "groundedness": 0.818,
+    "redundancy": 0.0,
+    "filler_per_100w": 0.139,
+    "avg_sentence_len": 18.58,
+    "terminology_consistency": 1.0,
+    "repair_rounds": 0.0,
+    "latency_total_s": 21.673
+  },
+  "staged_avg": {
+    "format_valid": 0.0,
+    "required_section_coverage": 0.75,
+    "mermaid_render_rate": 1.0,
+    "katex_valid": 1.0,
+    "code_verify_pass_rate": 1.0,
+    "fact_coverage": 1.0,
+    "groundedness": 0.8,
+    "redundancy": 0.0,
+    "filler_per_100w": 0.0,
+    "avg_sentence_len": 13.4,
+    "terminology_consistency": 1.0,
+    "repair_rounds": 0.0,
+    "latency_total_s": 64.506
+  },
+  "gate": {
+    "passed": false,
+    "regressions": [
+      "format_valid: 1.0 -> 0.0 (-1.0)",
+      "groundedness: 0.818 -> 0.8 (-0.018)"
+    ],
+    "deltas": {
+      "format_valid": -1.0,
+      "required_section_coverage": 0.0,
+      "mermaid_render_rate": 0.0,
+      "katex_valid": 0.0,
+      "code_verify_pass_rate": 0.0,
+      "fact_coverage": 0.0,
+      "groundedness": -0.018,
+      "terminology_consistency": 0.0,
+      "redundancy": 0.0,
+      "filler_per_100w": -0.139
+    }
+  },
+  "pairwise_judge_weak_evidence": [
+    {
+      "ab_order": "A",
+      "ba_order": "A",
+      "consensus": "A",
+      "caveat": "9B local LLM judge is weak evidence; prioritize deterministic hard metrics."
+    }
+  ],
+  "ab_markdown": "| Metric | Baseline (Single-shot) | Staged Pipeline | Delta |\n|---|---:|---:|---:|\n| `format_valid` | 1.0 | 0.0 | -1.0 |\n| `required_section_coverage` | 0.75 | 0.75 | 0.0 |\n| `mermaid_render_rate` | 1.0 | 1.0 | 0.0 |\n| `katex_valid` | 1.0 | 1.0 | 0.0 |\n| `code_verify_pass_rate` | 1.0 | 1.0 | 0.0 |\n| `fact_coverage` | 1.0 | 1.0 | 0.0 |\n| `groundedness` | 0.818 | 0.8 | -0.018 |\n| `redundancy` | 0.0 | 0.0 | 0.0 |\n| `filler_per_100w` | 0.139 | 0.0 | -0.139 |\n| `avg_sentence_len` | 18.58 | 13.4 | -5.18 |\n| `terminology_consistency` | 1.0 | 1.0 | 0.0 |\n| `repair_rounds` | 0.0 | 0.0 | 0.0 |\n| `latency_total_s` | 21.673 | 64.506 | +42.833 |\n\n**Publish Gate:** FAIL \u2014 Regressions: format_valid: 1.0 -> 0.0 (-1.0), groundedness: 0.818 -> 0.8 (-0.018)"
+}

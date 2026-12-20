@@ -1,0 +1,169 @@
+# Verified CS Ground-Truth Knowledge Base
+# Short, curated definitions injected into write & critique prompts.
+# The critic flags generated text that contradicts any matching entry below.
+version: 1
+
+facts:
+  - id: cache_aside
+    title: "Cache-Aside (Lazy Loading)"
+    domain: hld
+    keywords: ["cache-aside", "cache aside", "lazy loading", "caching"]
+    definition: >-
+      The application checks the cache first. On a cache miss, the application
+      queries the database, writes the fetched result into the cache with a TTL,
+      and returns it to the caller.
+    contradiction_patterns:
+      - "cache-aside.{0,80}cache.{0,30}(?:fetches|loads|reads) from.{0,20}(?:db|database)"
+      - "cache-aside.{0,80}application.{0,30}checks.{0,20}(?:the )?(?:db|database) first"
+
+  - id: read_through
+    title: "Read-Through Caching"
+    domain: hld
+    keywords: ["read-through", "read through", "redis", "caching"]
+    definition: >-
+      The application communicates only with the cache, never directly with the
+      database on reads. On a cache miss, the cache layer itself fetches the
+      entry from the database, stores it in cache, and returns it to the application.
+    contradiction_patterns:
+      - "read-through.{0,90}application checks (?:the )?(?:db|database) first"
+      - "read-through.{0,90}application.{0,40}fetches from (?:the )?(?:db|database) and populates"
+
+  - id: write_through
+    title: "Write-Through Caching"
+    domain: hld
+    keywords: ["write-through", "write through", "caching"]
+    definition: >-
+      The application writes to the cache, and the cache synchronously writes
+      the update to the backing database before acknowledging success. This
+      keeps cache and DB consistent at the cost of higher write latency.
+    contradiction_patterns:
+      - "write-through.{0,80}asynchronous(?:ly)? (?:flushes|writes) (?:later|in batches)"
+
+  - id: write_behind
+    title: "Write-Behind (Write-Back) Caching"
+    domain: hld
+    keywords: ["write-behind", "write behind", "write-back", "caching"]
+    definition: >-
+      The application writes to the cache and receives an immediate
+      acknowledgement. The cache asynchronously flushes dirty entries to the
+      database later, lowering write latency but risking data loss on crash.
+    contradiction_patterns:
+      - "write-behind.{0,80}synchronously writes to (?:the )?(?:db|database) before"
+
+  - id: l4_vs_l7_lb
+    title: "L4 vs L7 Load Balancing"
+    domain: hld
+    keywords: ["layer 4", "layer 7", "l4", "l7", "load balancer", "load balancing"]
+    definition: >-
+      L4 load balancers route at the transport layer (TCP/UDP, IP + port)
+      without inspecting HTTP payloads, offering very low overhead. L7 load
+      balancers terminate connections and inspect HTTP headers, paths, cookies,
+      and payloads to perform content-based routing, TLS termination, and retries.
+    contradiction_patterns:
+      - "layer 4.{0,60}(?:inspects|routes by|parses) (?:http )?(?:headers|url|path|cookies)"
+
+  - id: cap_theorem
+    title: "CAP Theorem"
+    domain: hld
+    keywords: ["cap theorem", "consistency", "availability", "partition tolerance"]
+    definition: >-
+      During a network partition (P), a distributed data store must choose
+      between linearizable Consistency (C — every read sees the latest write or
+      errors) and Availability (A — every non-failing node responds, possibly
+      with stale data). It does not forbid both C and A when no partition occurs.
+    contradiction_patterns:
+      - "cap theorem.{0,80}must always pick two even without.{0,20}partition"
+
+  - id: pacelc
+    title: "PACELC Theorem"
+    domain: hld
+    keywords: ["pacelc", "cap", "latency", "consistency"]
+    definition: >-
+      Extends CAP: if there is a Partition (P), choose Availability (A) or
+      Consistency (C); Else (E), when running normally without partitions,
+      choose between lower Latency (L) and stronger Consistency (C).
+
+  - id: replication_types
+    title: "Replication Topologies"
+    domain: hld
+    keywords: ["replication", "synchronous", "asynchronous", "multi-leader", "leaderless"]
+    definition: >-
+      Synchronous replication waits for followers to confirm writes before
+      acknowledging (strong durability, higher write latency). Asynchronous
+      replication acknowledges immediately after the leader writes (low latency,
+      possible replication lag and lost recent writes on leader failure).
+      Leaderless systems (e.g., Dynamo-style) use quorums (W + R > N) to overlap
+      write and read sets.
+
+  - id: littles_law
+    title: "Little's Law"
+    domain: hld
+    keywords: ["little's law", "littles law", "latency", "throughput", "concurrency", "queue"]
+    definition: >-
+      In a stable system where arrival rate equals departure rate, average
+      concurrency L equals throughput lambda multiplied by average time in the
+      system W: L = lambda * W. Throughput and latency are inversely coupled only
+      when concurrency L is held fixed.
+    contradiction_patterns:
+      - "little's law.{0,50}(?:l\\s*=\\s*w\\s*/|throughput\\s*=\\s*l\\s*\\*\\s*w)"
+
+  - id: latency_percentiles
+    title: "Latency Percentiles (p50 / p95 / p99)"
+    domain: hld
+    keywords: ["p50", "p95", "p99", "percentile", "tail latency", "latency"]
+    definition: >-
+      p50 (median) means 50% of requests finish at or below that time. p99 means
+      99% of requests finish at or below that time, exposing the slowest 1% tail.
+      Mean (average) latency hides tail spikes caused by GC pauses, queue buildup,
+      or noisy neighbors.
+
+  - id: latency_vs_throughput
+    title: "Latency vs Throughput Relationship"
+    domain: hld
+    keywords: ["latency", "throughput", "rps", "qps", "batching", "queue"]
+    definition: >-
+      Latency is the duration to complete one request (e.g., milliseconds).
+      Throughput is the rate of completed requests per unit time (e.g., RPS).
+      Lower latency does not automatically raise throughput, and raising
+      throughput via batching or deeper queues often increases latency.
+      Adding parallelism raises throughput without lowering single-request latency
+      unless queuing delay drops.
+
+  - id: acid_transactions
+    title: "ACID Transactions"
+    domain: core_cs
+    keywords: ["acid", "atomicity", "consistency", "isolation", "durability", "transaction"]
+    definition: >-
+      Atomicity ensures all-or-nothing execution. Consistency preserves schema
+      and application invariants across transactions. Isolation prevents
+      concurrent transactions from exposing invalid intermediate states.
+      Durability guarantees committed data survives crashes (via WAL/fsync).
+
+  - id: consistent_hashing
+    title: "Consistent Hashing"
+    domain: hld
+    keywords: ["consistent hashing", "hash ring", "sharding", "virtual nodes"]
+    definition: >-
+      Maps both keys and nodes onto a circular hash ring. Adding or removing a
+      node remaps roughly K/N keys (instead of nearly all keys under hash mod N).
+      Virtual nodes smooth uneven key distribution across physical servers.
+
+  - id: btree_vs_hash_index
+    title: "B+ Tree vs Hash Index"
+    domain: core_cs
+    keywords: ["b+ tree", "btree", "hash index", "database index", "range query"]
+    definition: >-
+      B+ tree indexes store keys in sorted order, supporting O(log n) point
+      lookups, prefix matches, ORDER BY, and range scans. Hash indexes support
+      O(1) average exact-equality lookups only and cannot efficiently answer
+      range queries or sort order.
+
+  - id: circuit_breaker
+    title: "Circuit Breaker Pattern"
+    domain: hld
+    keywords: ["circuit breaker", "fail fast", "resilience", "timeout"]
+    definition: >-
+      A state machine (Closed -> Open -> Half-Open) that wraps calls to a flaky
+      dependency. When failures exceed a threshold, it trips Open to fail fast
+      without saturating threads or queues. After a cooldown, Half-Open probes
+      with limited traffic to decide whether to close again.

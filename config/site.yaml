@@ -1,0 +1,79 @@
+# NoteForge Pro — Site Identity & Creator Metadata
+# Replace clearly marked placeholders before publishing the static portfolio site.
+
+site:
+  name: "NoteForge Pro"
+  short_name: "NoteForge"
+  tagline: "Turn raw notes into beautiful study PDFs. Privately, on your own machine."
+  version: "1.0.0"
+  license: "MIT (update if different)"
+  author: "Akshat Awasthi"
+  credit_line: "Designed and built by Akshat Awasthi"
+  app_credit: "Built by Akshat Awasthi"
+  optional_pdf_footer: "Generated with NoteForge Pro by Akshat Awasthi"
+
+links:
+  github: "https://github.com/Akshat29-creator"
+  repo: "PLACEHOLDER_REPO_URL"           # Set once NoteForge Pro repo is published, e.g. https://github.com/Akshat29-creator/noteforge-pro
+  linkedin: "https://linkedin.com/in/akshat-awasthi-0774a0211"
+  email: "mailto:akshatawasthi207@gmail.com"
+  resume: "./Akshat_Awasthi_Resume.pdf"
+
+creator_profile:
+  name: "Akshat Awasthi"
+  role: "Software Engineering student"
+  location: "Chennai, Tamil Nadu"
+  education_school: "SRM Institute of Science and Technology (KTR Campus)"
+  education_degree: "Bachelor of Technology, Computer Science and Engineering (Core)"
+  education_period: "Aug 2023 – May 2027"
+  education_cgpa: "7.6/10"
+  bio: "Software Engineering student with hands-on experience building full-stack platforms, backend systems, and applied AI features, including multi-agent LLM orchestration, local LLM inference, retrieval-augmented generation, and computer vision. Shipped three multi-thousand-line projects end-to-end, from data pipeline to deployed UI, with an emphasis on privacy-first design and measurable performance."
+  skill_groups:
+    - label: "Languages"
+      items: ["C++", "Python", "JavaScript", "TypeScript", "SQL"]
+    - label: "Frontend & Backend"
+      items: ["React.js", "Next.js", "Tailwind CSS", "Framer Motion", "React Flow", "FastAPI", "Node.js", "SQLAlchemy", "Pydantic"]
+    - label: "Databases & Cloud"
+      items: ["PostgreSQL (pgvector)", "MongoDB", "SQL", "Redis", "Docker", "Docker Compose", "Kubernetes", "AWS"]
+    - label: "AI / Machine Learning"
+      items: ["LLMs", "LangGraph (multi-agent)", "RAG", "Ollama", "YOLOv8", "Computer Vision"]
+    - label: "Tools & Core CS"
+      items: ["Data Structures & Algorithms", "System Design", "Git", "GitHub Actions (CI/CD)", "OpenTelemetry", "Prometheus", "Grafana", "Firebase", "OAuth", "JWT", "React Query", "Zustand"]
+  projects:
+    - name: "ResearchPilot AI — Autonomous Multi-Agent Academic Research Platform"
+      url: "https://github.com/Akshat29-creator/Research-Pilot"
+      meta: "Solo Project · ~21,800 LOC"
+      period: ""
+      bullets:
+        - "Architected a full-stack research platform (Next.js 14, FastAPI, PostgreSQL) that orchestrates 5 specialized LangGraph agents (Orchestrator, Researcher, Analyst, Writer, Reviewer) through a bounded adversarial review loop to produce citation-audited, IEEE-style PDF reports."
+        - "Designed a hybrid RAG pipeline combining pgvector HNSW semantic search, PostgreSQL full-text search, and Reciprocal Rank Fusion, retrieving evidence from SearXNG, arXiv, and PubMed with SSRF defense and deduplication."
+        - "Built a zero-cost local inference stack (Ollama, Qwen 2.5 3B Q4_K_M) with asyncio semaphore VRAM controls on an 8GB RTX 5060, with Pydantic-validated structured output and 1-shot JSON repair."
+        - "Implemented real-time agent visualization (React Flow + Server-Sent Events) with a live topology graph and human-in-the-loop approval gates."
+        - "Shipped production infrastructure: 135 passing pytest unit tests, GitHub Actions CI/CD, multi-stage Docker builds, OpenTelemetry/Prometheus/Grafana observability, and JWT auth with prompt-injection isolation."
+    - name: "Degree Planner Agent — AI-Powered Academic Planning Platform"
+      url: "https://github.com/Akshat29-creator"
+      meta: "Solo Project · 31,320+ LOC"
+      period: "Jan 2026 – Apr 2026"
+      bullets:
+        - "Architected a full-stack academic planning platform (Next.js, FastAPI, PostgreSQL, SQLAlchemy) that generates degree roadmaps using topological prerequisite validation and workload-balancing algorithms."
+        - "Designed a privacy-first RAG pipeline with local LLM inference via Ollama, powering an AI tutor, quiz generation from uploaded study materials, and semantic answer evaluation with no data leaving the device."
+        - "Built an AI mock interview coach with voice AI (VAPI) and a revision practice engine, combining PyMuPDF document parsing with automated semantic scoring."
+        - "Implemented OAuth, Redis caching, and Docker/Kubernetes deployment; built Zustand and React Query state/data layers for a fast, consistent multi-feature UI."
+    - name: "AI-Powered Deep-Sea Rescue Support System"
+      url: "https://github.com/Akshat29-creator"
+      meta: "Team Project (2 members)"
+      period: ""
+      bullets:
+        - "Built the full software implementation of a system that turns underwater sonar imagery into rescue intelligence; a teammate led the research paper and documentation."
+        - "Developed a FastAPI backend and Next.js dashboard with WebSocket streaming to visualize live object detections."
+        - "Integrated YOLOv8 object detection with geometry-aware localization to compute real-world range and bearing of detected objects from sonar frames."
+        - "Implemented IoU-based object tracking, Monte Carlo uncertainty estimation, and a priority-scoring system to rank detected targets by urgency for rescue teams."
+  leadership:
+    - title: "Startup Summit 2025 — SRM Institute of Science and Technology"
+      role: "Technical Team Member"
+      period: "2025"
+      summary: "Designed 60+ digital assets and promotional materials for a national-level summit with 500+ attendees, contributing to branding that reached an audience of 5,000–10,000+."
+  achievements:
+    - "First Place — STEAM Hackathon 2025"
+    - "Most Innovative Project — ReGenHack'25 Hackathon"
+    - "Presented AI-Powered Deep-Sea Rescue Support System at the World Ocean Science Congress (WOSC) 2026, Goa"

@@ -1,0 +1,21 @@
+id: hi_02_overfitting_hinglish
+category: hinglish
+mode_id: cs_aiml
+target_pages: 2
+title: Overfitting aur Regularization
+source_text: Overfitting tab hota hai jab model training data ko yaad kar leta hai
+  lekin test data pe achha perform nahi karta. Isko rokne ke liye L2 regularization
+  (weight decay), dropout, early stopping, aur zyada training data use karte hain.
+expected_sections:
+- Intuition
+- Pitfalls
+expected_terms:
+- Overfitting
+- dropout
+- early stopping
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: Overfitting rokne ke kaunse tareeke hain?
+  must_contain: dropout

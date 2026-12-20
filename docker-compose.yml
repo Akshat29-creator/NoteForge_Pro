@@ -1,0 +1,652 @@
+name: noteforge
+
+x-common-logging: &common-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-production}
+  NOTEFORGE_DB_MODE: postgres
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://127.0.0.1:8080,http://localhost:8080}
+  SECRET_KEY: ${SECRET_KEY:?Run python scripts/init_env.py first}
+  SESSION_PEPPER: ${SESSION_PEPPER:?Run python scripts/init_env.py first}
+  ADMIN_CSRF_SECRET: ${ADMIN_CSRF_SECRET:?Run python scripts/init_env.py first}
+  ADMIN_FERNET_KEY: ${ADMIN_FERNET_KEY:?Run python scripts/init_env.py first}
+  CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:?Run python scripts/init_env.py first}
+  DATABASE_URL: ${DATABASE_URL:?Run python scripts/init_env.py first}
+  ADMIN_META_DATABASE_URL: ${ADMIN_META_DATABASE_URL:?Run python scripts/init_env.py first}
+  DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+  DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
+  DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-30000}
+  REDIS_CACHE_URL: ${REDIS_CACHE_URL:?Run python scripts/init_env.py first}
+  REDIS_QUEUE_URL: ${REDIS_QUEUE_URL:?Run python scripts/init_env.py first}
+  MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+  MINIO_ROOT_USER: ${MINIO_ROOT_USER:-noteforge_minio}
+  MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run python scripts/init_env.py first}
+  MINIO_BUCKET: ${MINIO_BUCKET:-noteforge-files}
+  MINIO_TEMP_EXPIRY_DAYS: ${MINIO_TEMP_EXPIRY_DAYS:-3}
+  MINIO_PRESIGN_TTL_SECONDS: ${MINIO_PRESIGN_TTL_SECONDS:-60}
+  OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+  OLLAMA_HOST_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+  COMFY_URL: ${COMFY_URL:-http://host.docker.internal:8188}
+  DEFAULT_MODEL: ${DEFAULT_MODEL:-qwen3.5:9b}
+  EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text:latest}
+  COMFYUI_ENABLED: ${COMFYUI_ENABLED:-true}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  OTEL_ENABLED: ${OTEL_ENABLED:-false}
+
+services:
+  # ---------------------------------------------------------------------------
+  # CORE: PostgreSQL 17 + pgvector (internal network only)
+  # ---------------------------------------------------------------------------
+  db:
+    image: pgvector/pgvector@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-noteforge}
+      POSTGRES_USER: ${POSTGRES_USER:-noteforge_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python scripts/init_env.py first}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-noteforge_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Run python scripts/init_env.py first}
+      POSTGRES_ADMIN_META_USER: ${POSTGRES_ADMIN_META_USER:-noteforge_admin_meta}
+      POSTGRES_ADMIN_META_PASSWORD: ${POSTGRES_ADMIN_META_PASSWORD:?Run python scripts/init_env.py first}
+      DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-30000}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1536MB
+      - -c
+      - effective_cache_size=4096MB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=100
+      - -c
+      - wal_compression=on
+      - -c
+      - log_min_duration_statement=1000
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-roles.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-noteforge_owner} -d ${POSTGRES_DB:-noteforge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 1G
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # CORE: Redis (DB 0 LRU cache, DB 1 queue/SSE/locks; internal network only)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    user: "redis"
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?Run python scripts/init_env.py first}
+      - --appendonly
+      - "no"
+      - --save
+      - ""
+      - --maxmemory
+      - 512mb
+      - --maxmemory-policy
+      - allkeys-lru
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD} ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # CORE: MinIO S3-compatible object storage (private bucket, internal only)
+  # Official minio/minio was removed from Docker Hub / restricted on Quay;
+  # pgsty/minio is a publicly reachable drop-in MinIO server.
+  # ---------------------------------------------------------------------------
+  minio:
+    image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-noteforge_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run python scripts/init_env.py first}
+    volumes:
+      - minio_data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null || wget -qO- http://127.0.0.1:9000/minio/health/live >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # CORE: One-shot migration + private bucket init + single admin bootstrap
+  # ---------------------------------------------------------------------------
+  migrate:
+    image: noteforge-pro:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: "no"
+    command: ["python", "-m", "docker.migrate.run_migrate"]
+    environment:
+      <<: *app-env
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Run python scripts/init_env.py first}
+      ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - backend
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=128m
+      - /app/data:rw,nosuid,uid=10001,gid=10001,mode=0700,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # CORE: FastAPI web + static React bundles (app, admin, landing)
+  # Attached to `backend` (internal) + `host_ai` (reach host Ollama/ComfyUI)
+  # ---------------------------------------------------------------------------
+  app:
+    image: noteforge-pro:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - backend
+      - host_ai
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=512m
+      - /app/data:rw,nosuid,uid=10001,gid=10001,mode=0700,size=512m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # CORE: Background pipeline & single-slot GPU scheduler worker
+  # ---------------------------------------------------------------------------
+  worker:
+    image: noteforge-pro:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "-m", "worker.main"]
+    environment: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import os,redis,sys; r=redis.from_url(os.environ['REDIS_QUEUE_URL']); sys.exit(0 if r.exists('nf:worker:heartbeat') else 1)"
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - backend
+      - host_ai
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=512m
+      - /app/data:rw,nosuid,uid=10001,gid=10001,mode=0700,size=512m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # CORE: Caddy reverse proxy on 127.0.0.1:8080 (SSE flush_interval -1)
+  # ---------------------------------------------------------------------------
+  proxy:
+    image: caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports:
+      - "${PROXY_BIND_ADDR:-127.0.0.1}:${PROXY_PORT:-8080}:8080"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - edge
+      - backend
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # CORE: Scheduled pg_dump + optional age encryption + MinIO mirror
+  # ---------------------------------------------------------------------------
+  backup:
+    image: noteforge-backup:local
+    build:
+      context: .
+      dockerfile: docker/backup/Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-noteforge}
+      POSTGRES_USER: ${POSTGRES_USER:-noteforge_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python scripts/init_env.py first}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-noteforge_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run python scripts/init_env.py first}
+      MINIO_BUCKET: ${MINIO_BUCKET:-noteforge-files}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETENTION_DAILY: ${BACKUP_RETENTION_DAILY:-7}
+      BACKUP_RETENTION_WEEKLY: ${BACKUP_RETENTION_WEEKLY:-4}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: tls — Optional local internal-CA HTTPS on 127.0.0.1:8443
+  # ---------------------------------------------------------------------------
+  proxy-tls:
+    profiles: ["tls"]
+    image: caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ./docker/caddy/Caddyfile.tls:/etc/caddy/Caddyfile:ro
+      - caddy_tls_data:/data
+      - caddy_tls_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - edge
+      - backend
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: tools — pgAdmin & MinIO Console bound to 127.0.0.1 only
+  # ---------------------------------------------------------------------------
+  pgadmin:
+    profiles: ["tools"]
+    image: dpage/pgadmin4@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@local.invalid}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Run python scripts/init_env.py first}
+      PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "True"
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - edge
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *common-logging
+
+  minio-console-proxy:
+    profiles: ["tools"]
+    image: caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", ":9001", "--to", "http://minio:9001"]
+    ports:
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks:
+      - edge
+      - backend
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: obs — Optional Prometheus + Grafana + Loki + Alloy + OTel
+  # ---------------------------------------------------------------------------
+  prometheus:
+    profiles: ["obs"]
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./docker/obs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - edge
+      - backend
+      - host_ai
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *common-logging
+
+  loki:
+    profiles: ["obs"]
+    image: grafana/loki@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - ./docker/obs/loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    networks:
+      - backend
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *common-logging
+
+  alloy:
+    profiles: ["obs"]
+    image: grafana/alloy@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+    restart: unless-stopped
+    command: ["run", "/etc/alloy/config.alloy", "--storage.path=/var/lib/alloy/data"]
+    volumes:
+      - ./docker/obs/alloy-config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - backend
+    depends_on:
+      - loki
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *common-logging
+
+  otel-collector:
+    profiles: ["obs"]
+    image: otel/opentelemetry-collector-contrib@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
+    restart: unless-stopped
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./docker/obs/otel-collector.yaml:/etc/otel/config.yaml:ro
+    networks:
+      - backend
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *common-logging
+
+  grafana:
+    profiles: ["obs"]
+    image: grafana/grafana@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Run python scripts/init_env.py first}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./docker/obs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - edge
+      - backend
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: test — Isolated test runner (noteforge_test DB, test bucket, Redis 14/15)
+  # ---------------------------------------------------------------------------
+  test-runner:
+    profiles: ["test"]
+    image: noteforge-pro:local
+    restart: "no"
+    entrypoint: ["python", "scripts/run_isolated_tests.py"]
+    environment:
+      <<: *app-env
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Run python scripts/init_env.py first}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-noteforge_app}
+      POSTGRES_ADMIN_META_USER: ${POSTGRES_ADMIN_META_USER:-noteforge_admin_meta}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./tests:/app/tests:ro
+      - ./frontend/src:/app/frontend/src:ro
+      - ./scripts:/app/scripts:ro
+      - ./.env.example:/app/.env.example:ro
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+      - /app/data:size=256m,mode=1777
+    networks:
+      - backend
+      - host_ai
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *common-logging
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: ollama — Optional containerized Ollama (default is host Ollama)
+  # ---------------------------------------------------------------------------
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    restart: unless-stopped
+    environment:
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: q8_0
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - backend
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    security_opt:
+      - no-new-privileges:true
+    logging: *common-logging
+
+networks:
+  # Strictly internal: DB, Redis, MinIO, migrate, backup have zero external egress
+  backend:
+    driver: bridge
+    internal: true
+  # Host AI egress bridge: lets app & worker reach host Ollama/ComfyUI via host.docker.internal
+  host_ai:
+    driver: bridge
+  # Edge network for loopback-published reverse proxy & opt-in tools/obs UIs
+  edge:
+    driver: bridge
+
+volumes:
+  pg_data:
+  redis_data:
+  minio_data:
+  caddy_data:
+  caddy_config:
+  caddy_tls_data:
+  caddy_tls_config:
+  pgadmin_data:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+  ollama_models:

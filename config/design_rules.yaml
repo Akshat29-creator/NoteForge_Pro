@@ -1,0 +1,77 @@
+# NoteForge Pro — Auto Design Director Rules
+# Deterministic rules run first; local LLM only breaks ties.
+
+version: 1
+
+default_theme: codex
+
+# Domain & ratio thresholds
+thresholds:
+  code_heavy_lines: 25
+  diagram_heavy_count: 2
+  equation_heavy_count: 4
+  long_form_words: 2200
+  dense_target_max_pages: 3
+
+# Ordered rule evaluation (first match wins, returns theme + 2 smart alternatives)
+rules:
+  - id: print_low_ink
+    when: { medium: "print_low_ink" }
+    theme: mono_press
+    reason: "Mono Press: print-friendly low-ink black & white layout requested"
+    alternatives: [academic_ink, minimal_notion]
+
+  - id: screen_dark
+    when: { medium: "screen_dark" }
+    theme: midnight
+    reason: "Midnight: screen-only dark reading experience selected"
+    alternatives: [terminal, neural]
+
+  - id: system_design_arch
+    when: { domains: [hld, lld, web_backend, devops_cloud] }
+    theme: codex
+    reason: "Codex: flagship CS monograph theme with copper numerals, indigo tables & gold hairlines"
+    alternatives: [blueprint, terminal]
+
+  - id: ai_ml_math
+    when: { domains: [aiml, math_ml] }
+    theme: codex
+    reason: "Codex: clean Fraunces + Source Serif 4 typography with numbered equation boxes & waveform cover"
+    alternatives: [neural, academic_ink]
+
+  - id: dsa_code_heavy
+    when: { domains: [dsa, prog_lang, sql, cybersecurity], or_code_heavy: true }
+    theme: codex
+    reason: "Codex: flagship CS theme with key-line code cards, Big-O chips & dry-run trace tables"
+    alternatives: [terminal, blueprint]
+
+  - id: core_cs_theory
+    when: { domains: [core_cs] }
+    theme: codex
+    reason: "Codex: structured monograph layout fits core CS theory and formula sheets"
+    alternatives: [academic_ink, parchment]
+
+  - id: beginner_flashcards_short
+    when: { modes: [flashcards, eli12, quick_summary, one_page_cheatsheet] }
+    theme: pastel_notebook
+    reason: "Pastel Notebook: friendly dotted-grid cards boost quick recall & revision"
+    alternatives: [minimal_notion, parchment]
+
+  - id: bold_revision
+    when: { modes: [exam_revision, compare_contrast] }
+    theme: bold_magazine
+    reason: "Bold Magazine: high-impact openers & pull-quotes highlight exam priorities"
+    alternatives: [academic_ink, terminal]
+
+  - id: long_form_fallback
+    when: { default: true }
+    theme: parchment
+    reason: "Parchment: warm book-like Fraunces + Source Serif 4 suits mixed long-form reading"
+    alternatives: [minimal_notion, academic_ink]
+
+# Layout overrides for cheat sheets or tight "fit to N pages" targets
+layout_rules:
+  cheat_sheet_layout: cheatsheet_2col
+  dense_3col_max_pages: 2
+  interview_card_layout: interview_card
+  cornell_layout: cornell

@@ -1,0 +1,52 @@
+# NoteForge Pro — Style, Filler & Readability Rules
+
+version: 1
+
+sentence_rules:
+  max_avg_words: 20
+  hard_max_words: 35
+
+banned_phrases:
+  - "it is important to note"
+  - "it's important to note"
+  - "in conclusion"
+  - "in today's world"
+  - "plays a crucial role"
+  - "a wide range of"
+  - "basically"
+  - "very "
+  - "etc."
+  - "delve"
+  - "leverage"
+  - "utilize"
+  - "in order to"
+  - "as we can see"
+  - "needless to say"
+  - "at the end of the day"
+
+passive_voice_patterns:
+  - "\\b(?:is|are|was|were|be|been|being)\\s+\\w+(?:ed|en)\\s+by\\b"
+  - "\\b(?:is|are|was|were)\\s+(?:used|computed|calculated|stored|handled|processed|performed|given|shown|found|called|made|built)\\b"
+
+tone_blocks:
+  concise: "Use tight phrasing, short bullets, and zero conversational padding."
+  friendly: "Write like a calm senior tutor explaining concepts clearly without slang or emojis."
+  formal: "Use crisp textbook precision, complete terminology, and neutral academic phrasing."
+
+level_blocks:
+  beginner: "Define prerequisite ideas gently before formal rules. Avoid unexplained jargon."
+  intermediate: "Assume basic CS fundamentals (arrays, loops, HTTP, big-O). Focus on patterns and trade-offs."
+  advanced: "Keep explanations compact and focus on invariants, edge cases, formal properties, and systems trade-offs."
+
+density_blocks:
+  compact: "Keep explanations brief: 1-2 lines per concept, tables over paragraphs."
+  standard: "Balanced depth: intuition + rules + one concrete example when present in facts."
+  thorough: "Explain mechanisms step by step, spell out every variable and edge case grounded in facts."
+
+required_sections_by_mode:
+  cs_dsa: ["Intuition", "Algorithm", "Code", "Complexity"]
+  dsa: ["Intuition", "Algorithm", "Code", "Complexity"]
+  cs_aiml: ["Intuition", "Math", "Evaluation", "Pitfalls"]
+  aiml: ["Intuition", "Math", "Evaluation", "Pitfalls"]
+  cs_hld: ["Requirements", "Architecture", "Trade-offs"]
+  hld: ["Requirements", "Architecture", "Trade-offs"]

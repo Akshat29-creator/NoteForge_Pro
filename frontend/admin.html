@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/admin-favicon.svg" />
+    <title>Admin · NoteForge Pro</title>
+    <script>
+      try {
+        var t = localStorage.getItem('ops_theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-ops-theme', t);
+      } catch (e) {}
+    </script>
+    <style>
+      html, body { margin: 0; background: #f7f6f3; color: #1f1d1a; }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-ops-theme='light']), html:not([data-ops-theme='light']) body { background: #1a1918; color: #edeae5; }
+      }
+      html[data-ops-theme='dark'], html[data-ops-theme='dark'] body { background: #1a1918; color: #edeae5; }
+    </style>
+  </head>
+  <body class="ops-root antialiased">
+    <div id="admin-root"></div>
+    <script type="module" src="/src/admin/adminMain.tsx"></script>
+  </body>
+</html>

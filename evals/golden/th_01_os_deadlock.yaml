@@ -1,0 +1,22 @@
+id: th_01_os_deadlock
+category: theory
+mode_id: cs_core
+target_pages: 2
+title: OS Deadlock Conditions
+source_text: 'Coffman''s 4 necessary deadlock conditions: Mutual Exclusion, Hold and
+  Wait, No Preemption, Circular Wait. Break any one condition to prevent deadlock
+  (e.g., global lock ordering breaks Circular Wait). Banker''s algorithm avoids unsafe
+  states dynamically.'
+expected_sections:
+- Definitions
+- Comparison
+expected_terms:
+- Mutual Exclusion
+- Circular Wait
+- Banker
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: How does lock ordering prevent deadlock?
+  must_contain: Circular Wait

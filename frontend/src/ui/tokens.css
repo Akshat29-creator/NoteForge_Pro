@@ -1,0 +1,348 @@
+/* NoteForge Pro — Shared Operations Design Tokens (neutral warm gray, 8 steps + 1 muted copper accent).
+ * Default follows system preference; explicit override via [data-ops-theme="light"|"dark"].
+ * Zero violet/indigo gradients, zero glow, zero glassmorphism, zero colored shadows. */
+
+:root,
+[data-ops-theme='light'] {
+  --ops-gray-0: #f7f6f3; /* canvas */
+  --ops-gray-1: #ffffff; /* surface */
+  --ops-gray-2: #efede8; /* subtle / sidebar / hover */
+  --ops-gray-3: #e1ddd5; /* hairline border */
+  --ops-gray-4: #cbc5bb; /* strong border / input */
+  --ops-gray-5: #615c54; /* muted text (>= 5.8:1 on canvas/surface) */
+  --ops-gray-6: #45413b; /* secondary text */
+  --ops-gray-7: #1f1d1a; /* primary ink */
+
+  --ops-accent: #b5532a;
+  --ops-accent-hover: #9f4621;
+  --ops-accent-text: #a14720; /* >= 5.2:1 on light canvas/surface */
+  --ops-accent-ink: #ffffff;
+  --ops-accent-tint: rgba(181, 83, 42, 0.09);
+
+  --ops-ok: #1d6b42;
+  --ops-ok-tint: rgba(29, 107, 66, 0.10);
+  --ops-warn: #8a5308;
+  --ops-warn-tint: rgba(138, 83, 8, 0.11);
+  --ops-err: #b42318;
+  --ops-err-tint: rgba(180, 35, 24, 0.09);
+  --ops-err-border: rgba(180, 35, 24, 0.35);
+
+  --ops-row-hover: #f3f1ec;
+  --ops-row-focus: rgba(181, 83, 42, 0.08);
+  --ops-shadow-float: 0 8px 24px rgba(31, 29, 26, 0.10), 0 1px 3px rgba(31, 29, 26, 0.06);
+
+  --ops-radius-sm: 4px;
+  --ops-radius-md: 6px;
+  --ops-radius-row: 2px;
+
+  --ops-font-sans: 'Inter', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --ops-font-mono: 'JetBrains Mono', 'IBM Plex Mono', Consolas, monospace;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ops-theme='light']) {
+    --ops-gray-0: #1a1918;
+    --ops-gray-1: #22211f;
+    --ops-gray-2: #2a2926;
+    --ops-gray-3: #363430;
+    --ops-gray-4: #4a4741;
+    --ops-gray-5: #a59f97;
+    --ops-gray-6: #cbc6be;
+    --ops-gray-7: #edeae5;
+
+    --ops-accent: #d9825b;
+    --ops-accent-hover: #e19370;
+    --ops-accent-text: #d9825b;
+    --ops-accent-ink: #1a1918;
+    --ops-accent-tint: rgba(217, 130, 91, 0.14);
+
+    --ops-ok: #6ec494;
+    --ops-ok-tint: rgba(110, 196, 148, 0.14);
+    --ops-warn: #e4b25a;
+    --ops-warn-tint: rgba(228, 178, 90, 0.14);
+    --ops-err: #f08076;
+    --ops-err-tint: rgba(240, 128, 118, 0.14);
+    --ops-err-border: rgba(240, 128, 118, 0.42);
+
+    --ops-row-hover: #282623;
+    --ops-row-focus: rgba(217, 130, 91, 0.13);
+    --ops-shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.30);
+
+    color-scheme: dark;
+  }
+}
+
+[data-ops-theme='dark'] {
+  --ops-gray-0: #1a1918;
+  --ops-gray-1: #22211f;
+  --ops-gray-2: #2a2926;
+  --ops-gray-3: #363430;
+  --ops-gray-4: #4a4741;
+  --ops-gray-5: #a59f97;
+  --ops-gray-6: #cbc6be;
+  --ops-gray-7: #edeae5;
+
+  --ops-accent: #d9825b;
+  --ops-accent-hover: #e19370;
+  --ops-accent-text: #d9825b;
+  --ops-accent-ink: #1a1918;
+  --ops-accent-tint: rgba(217, 130, 91, 0.14);
+
+  --ops-ok: #6ec494;
+  --ops-ok-tint: rgba(110, 196, 148, 0.14);
+  --ops-warn: #e4b25a;
+  --ops-warn-tint: rgba(228, 178, 90, 0.14);
+  --ops-err: #f08076;
+  --ops-err-tint: rgba(240, 128, 118, 0.14);
+  --ops-err-border: rgba(240, 128, 118, 0.42);
+
+  --ops-row-hover: #282623;
+  --ops-row-focus: rgba(217, 130, 91, 0.13);
+  --ops-shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.30);
+
+  color-scheme: dark;
+}
+
+.ops-root {
+  background: var(--ops-gray-0);
+  color: var(--ops-gray-7);
+  font-family: var(--ops-font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ops-root *,
+.ops-root *::before,
+.ops-root *::after {
+  box-sizing: border-box;
+}
+
+.ops-root button:focus-visible,
+.ops-root input:focus-visible,
+.ops-root select:focus-visible,
+.ops-root textarea:focus-visible,
+.ops-root a:focus-visible,
+.ops-root [tabindex]:focus-visible {
+  outline: 2px solid var(--ops-accent);
+  outline-offset: 2px;
+}
+
+.ops-mono {
+  font-family: var(--ops-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-surface {
+  background: var(--ops-gray-1);
+  border: 1px solid var(--ops-gray-3);
+  border-radius: var(--ops-radius-md);
+}
+
+.ops-popover {
+  background: var(--ops-gray-1);
+  border: 1px solid var(--ops-gray-4);
+  border-radius: var(--ops-radius-md);
+  box-shadow: var(--ops-shadow-float);
+}
+
+.ops-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--ops-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.ops-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.ops-btn-sm {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.ops-btn-primary {
+  background: var(--ops-accent);
+  color: var(--ops-accent-ink);
+}
+.ops-btn-primary:hover:not(:disabled) {
+  background: var(--ops-accent-hover);
+}
+
+.ops-btn-secondary {
+  background: var(--ops-gray-1);
+  color: var(--ops-gray-7);
+  border-color: var(--ops-gray-4);
+}
+.ops-btn-secondary:hover:not(:disabled) {
+  background: var(--ops-gray-2);
+}
+
+.ops-btn-ghost {
+  background: transparent;
+  color: var(--ops-gray-6);
+}
+.ops-btn-ghost:hover:not(:disabled) {
+  background: var(--ops-gray-2);
+  color: var(--ops-gray-7);
+}
+
+.ops-btn-danger {
+  background: transparent;
+  color: var(--ops-err);
+  border-color: var(--ops-err-border);
+}
+.ops-btn-danger:hover:not(:disabled) {
+  background: var(--ops-err-tint);
+}
+
+.ops-input,
+.ops-select,
+.ops-textarea {
+  width: 100%;
+  background: var(--ops-gray-1);
+  color: var(--ops-gray-7);
+  border: 1px solid var(--ops-gray-4);
+  border-radius: var(--ops-radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.ops-input,
+.ops-select {
+  height: 32px;
+  padding: 0 10px;
+}
+
+.ops-textarea {
+  padding: 8px 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ops-input:hover:not(:disabled),
+.ops-select:hover:not(:disabled),
+.ops-textarea:hover:not(:disabled) {
+  border-color: var(--ops-gray-5);
+}
+
+.ops-input:disabled,
+.ops-select:disabled,
+.ops-textarea:disabled {
+  opacity: 0.6;
+  background: var(--ops-gray-2);
+}
+
+.ops-th {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ops-gray-5);
+  background: var(--ops-gray-0);
+  border-bottom: 1px solid var(--ops-gray-3);
+  height: 32px;
+  padding: 0 12px;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.ops-td {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--ops-gray-7);
+  border-bottom: 1px solid var(--ops-gray-3);
+  vertical-align: middle;
+}
+
+.ops-tr:hover {
+  background: var(--ops-row-hover);
+}
+
+.ops-tr[data-focused='true'] {
+  background: var(--ops-row-focus);
+  box-shadow: inset 2px 0 0 var(--ops-accent);
+}
+
+.ops-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--ops-radius-sm);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ops-gray-6);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+.ops-nav-item:hover {
+  background: var(--ops-gray-2);
+  color: var(--ops-gray-7);
+}
+.ops-nav-item[data-active='true'] {
+  background: var(--ops-gray-2);
+  color: var(--ops-gray-7);
+  font-weight: 500;
+}
+.ops-nav-item[data-active='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 5px;
+  bottom: 5px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ops-accent);
+}
+
+.ops-link {
+  color: var(--ops-accent-text);
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.ops-link:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-root *,
+  .ops-root *::before,
+  .ops-root *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

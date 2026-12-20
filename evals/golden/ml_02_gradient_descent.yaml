@@ -1,0 +1,22 @@
+id: ml_02_gradient_descent
+category: ml
+mode_id: cs_aiml
+target_pages: 2
+title: Gradient Descent
+source_text: 'Gradient descent updates parameters iteratively: $$\theta \leftarrow
+  \theta - \eta \nabla L(\theta)$$ where \theta=parameters, \eta=learning rate, L=loss.
+  Large \eta causes divergence or oscillation; tiny \eta converges slowly. Variants:
+  SGD, mini-batch, Adam.'
+expected_sections:
+- Intuition
+- Math
+expected_terms:
+- learning rate
+- SGD
+- Adam
+expect_code: false
+expect_mermaid: false
+expect_katex: true
+retrieval_queries:
+- query: What happens if learning rate is too large?
+  must_contain: divergence

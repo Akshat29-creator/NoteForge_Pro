@@ -1,0 +1,21 @@
+id: dsa_03_sliding_window
+category: dsa
+mode_id: cs_dsa
+target_pages: 2
+title: Sliding Window
+source_text: Sliding window maintains a contiguous subarray [l..r] for longest substring
+  or subarray sum problems. Expand r each step and shrink l while constraint breaks.
+  Time complexity is O(n) amortized since each pointer moves at most n times.
+expected_sections:
+- Intuition
+- Complexity
+expected_terms:
+- contiguous
+- O(n)
+- amortized
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: Why is sliding window O(n) time?
+  must_contain: at most n times

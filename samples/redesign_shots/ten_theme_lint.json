@@ -1,0 +1,62 @@
+[
+  {
+    "theme": "parchment",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  },
+  {
+    "theme": "blueprint",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  },
+  {
+    "theme": "neural",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  },
+  {
+    "theme": "terminal",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  },
+  {
+    "theme": "academic_ink",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  },
+  {
+    "theme": "pastel_notebook",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  },
+  {
+    "theme": "bold_magazine",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  },
+  {
+    "theme": "mono_press",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  },
+  {
+    "theme": "midnight",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  },
+  {
+    "theme": "minimal_notion",
+    "pages": 3,
+    "passed": true,
+    "warnings": []
+  }
+]

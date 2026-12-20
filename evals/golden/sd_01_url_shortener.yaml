@@ -1,0 +1,24 @@
+id: sd_01_url_shortener
+category: system_design
+mode_id: cs_hld
+target_pages: 3
+title: URL Shortener
+source_text: POST /api/shorten creates base62 code; GET /{code} returns HTTP 302 redirect
+  for analytics (301 skips server hit). 1M writes/day = 11.6 w/s; 100M reads/day =
+  1,157 r/s. Load balancer -> stateless API -> Redis read-through cache -> sharded
+  DB.
+expected_sections:
+- Requirements
+- Architecture
+- Trade-offs
+expected_terms:
+- '302'
+- Redis
+- '11.6'
+- 1,157
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: Difference between HTTP 301 and 302 redirect?
+  must_contain: analytics

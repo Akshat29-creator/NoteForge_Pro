@@ -1,0 +1,29 @@
+id: ocr_01_noisy_heap_scan
+category: ocr
+mode_id: cs_dsa
+target_pages: 2
+title: Binary Heap OCR Scan
+source_text: 'BlNARY HEAP — lcturc note pg4
+
+  Complctc bin@ry trce st0red in arr4y:
+
+  parcnt(i)=(i-1)//2 , left=2*i+1 , right=2*i+2
+
+  push -> append & sift-up O(l0g n)
+
+  pop  -> swap root w/ last & sift-down O(log n)
+
+  build heap from n items = O(n) NOT O(n log n)!!'
+expected_sections:
+- Intuition
+- Complexity
+expected_terms:
+- O(log n)
+- O(n)
+- sift
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: What is the time complexity of building a heap from n items?
+  must_contain: build heap

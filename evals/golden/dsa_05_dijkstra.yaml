@@ -1,0 +1,22 @@
+id: dsa_05_dijkstra
+category: dsa
+mode_id: cs_dsa
+target_pages: 2
+title: Dijkstra Algorithm
+source_text: Dijkstra computes single-source shortest paths on graphs with non-negative
+  edge weights using a min-heap priority queue. Complexity with binary heap is O((V
+  + E) log V). Fails on negative weight edges because finalized distances may shrink
+  later.
+expected_sections:
+- Intuition
+- Complexity
+expected_terms:
+- non-negative
+- min-heap
+- O((V + E) log V)
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: Why does Dijkstra fail with negative edges?
+  must_contain: finalized distances

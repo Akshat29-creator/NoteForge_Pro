@@ -1,0 +1,53 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Requests / s",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [{ "expr": "sum by (status) (rate(noteforge_http_requests_total[1m]))", "legendFormat": "{{status}}" }]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Tokens / s (prompt vs response)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [{ "expr": "sum by (kind) (rate(noteforge_tokens_total[1m]))", "legendFormat": "{{kind}}" }]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Avg Stage Latency (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [{ "expr": "rate(noteforge_stage_latency_ms_sum[5m]) / clamp_min(rate(noteforge_stage_latency_ms_count[5m]), 0.0001)", "legendFormat": "{{stage}}" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "LLM Calls / Retries / Cache Hits",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "noteforge_llm_calls_total", "legendFormat": "Calls" },
+        { "expr": "noteforge_llm_retries_total", "legendFormat": "Retries" },
+        { "expr": "noteforge_cache_hits_total", "legendFormat": "Cache hits" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Stage Errors / s",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 8 },
+      "targets": [{ "expr": "sum by (stage) (rate(noteforge_stage_errors_total[5m]))", "legendFormat": "{{stage}}" }]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["noteforge"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "NoteForge Pro — Overview",
+  "uid": "noteforge-overview",
+  "version": 1
+}

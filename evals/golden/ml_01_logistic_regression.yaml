@@ -1,0 +1,22 @@
+id: ml_01_logistic_regression
+category: ml
+mode_id: cs_aiml
+target_pages: 2
+title: Logistic Regression
+source_text: Logistic regression outputs binary probability via sigmoid $$p(y=1|x)=\frac{1}{1+e^{-(w^Tx+b)}}$$
+  where x=features, w=weights, b=bias, y in {0,1}. Minimizes binary cross-entropy
+  loss with gradient descent. Sensitive to unscaled features.
+expected_sections:
+- Intuition
+- Math
+- Pitfalls
+expected_terms:
+- sigmoid
+- cross-entropy
+- gradient descent
+expect_code: false
+expect_mermaid: false
+expect_katex: true
+retrieval_queries:
+- query: What loss function does logistic regression minimize?
+  must_contain: binary cross-entropy

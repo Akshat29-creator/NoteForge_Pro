@@ -1,0 +1,22 @@
+id: ml_04_attention_transformer
+category: ml
+mode_id: cs_aiml
+target_pages: 2
+title: Scaled Dot-Product Attention
+source_text: Self-attention computes $$\text{Attn}(Q,K,V)=\text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
+  where Q=query, K=key, V=value, d_k=key dimension. Scaling by sqrt(d_k) stops large
+  dot products from pushing softmax into flat tiny-gradient regions. Complexity is
+  O(n^2 d) in sequence length n.
+expected_sections:
+- Intuition
+- Math
+expected_terms:
+- softmax
+- d_k
+- O(n^2
+expect_code: false
+expect_mermaid: false
+expect_katex: true
+retrieval_queries:
+- query: Why divide QK^T by sqrt(d_k)?
+  must_contain: tiny-gradient

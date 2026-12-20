@@ -1,0 +1,21 @@
+id: th_03_tcp_handshake
+category: theory
+mode_id: cs_core
+target_pages: 1
+title: TCP Three-Way Handshake
+source_text: TCP establishes reliable connection via SYN -> SYN-ACK -> ACK exchanging
+  initial sequence numbers (ISN). Flow control uses receiver advertised window (rwnd);
+  congestion control uses cwnd with slow start and AIMD.
+expected_sections:
+- Definitions
+expected_terms:
+- SYN
+- SYN-ACK
+- ACK
+- cwnd
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: What distinguishes rwnd from cwnd?
+  must_contain: advertised window

@@ -1,0 +1,21 @@
+/* NoteForge Pro — Design System Base Tokens & Documentation Reference */
+/* Runtime theme variables are injected dynamically by backend/render/themes.py & pdf_html.py */
+
+:root {
+  --nf-bg: #ffffff;
+  --nf-surface: #f5f7ff;
+  --nf-ink: #182032;
+  --nf-muted: #52607a;
+  --nf-accent: #4f46e5;
+  --nf-accent-2: #7c3aed;
+  --nf-border: #dbe3f4;
+  --nf-radius-sm: 6px;
+  --nf-radius-md: 10px;
+  --nf-radius-lg: 14px;
+  --nf-font-body: 'Inter', 'Noto Sans Devanagari', 'Segoe UI', sans-serif;
+  --nf-font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+}
+
+.nf-keep { break-inside: avoid; page-break-inside: avoid; }
+.nf-extra-page { page-break-before: always; break-before: page; }
+.nf-extra-section { margin-top: 18px; break-inside: avoid; }

@@ -1,0 +1,47 @@
+# Secrets & runtime environment
+.env
+.env.*
+!.env.example
+
+# Backups & local persistent data (never commit)
+backups/
+data/
+outputs/
+uploads/
+caches/
+thumbnails/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.key
+.admin_csrf_secret
+.admin_fernet_key
+
+# Build artifacts
+dist/
+dist-admin/
+dist-landing/
+build/
+*.egg-info/
+frontend/dist/
+frontend/dist-admin/
+frontend/node_modules/
+
+# Python / JS / tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

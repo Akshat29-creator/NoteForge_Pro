@@ -1,0 +1,105 @@
+# NoteForge Pro — Length Advisor Configuration
+# Tune these values to change how page-count estimates are calculated.
+
+version: 1
+
+options:
+  cheat_sheet:
+    label: "Cheat Sheet"
+    description: "Dense 2-3 column quick-revision sheet with essentials, key formulas, and patterns."
+    pages_per_topic_min: 0.3
+    pages_per_topic_max: 0.5
+    min_pages: 1
+    max_pages: 6
+    layout: "cheatsheet_2col"
+    include_defaults:
+      code: true
+      diagrams: true
+      interview_questions: false
+      practice_problems: false
+      glossary: false
+      cover_page: false
+
+  standard:
+    label: "Standard"
+    description: "Balanced study notes with intuition, clean examples, key tables, and core diagrams."
+    pages_per_topic_min: 0.8
+    pages_per_topic_max: 1.2
+    min_pages: 1
+    max_pages: 60
+    layout: "flowing"
+    include_defaults:
+      code: true
+      diagrams: true
+      interview_questions: true
+      practice_problems: false
+      glossary: true
+      cover_page: true
+
+  deep_dive:
+    label: "Deep Dive"
+    description: "Comprehensive mastery guide with derivations, dry-run traces, edge cases, and practice sets."
+    pages_per_topic_min_cs_heavy: 1.8
+    pages_per_topic_max_cs_heavy: 2.5
+    pages_per_topic_min_theory: 1.2
+    pages_per_topic_max_theory: 1.8
+    min_pages: 2
+    max_pages: 120
+    layout: "flowing"
+    include_defaults:
+      code: true
+      diagrams: true
+      interview_questions: true
+      practice_problems: true
+      glossary: true
+      cover_page: true
+
+# Domains that receive higher Deep Dive page multipliers (code, diagrams, dry runs, examples)
+cs_heavy_domains:
+  - dsa
+  - aiml
+  - hld
+  - lld
+  - web_backend
+  - devops_cloud
+  - sql
+
+# Additive element costs (in pages)
+additives:
+  per_image_or_diagram: 0.3
+  code_lines_per_page: 40
+  per_table: 0.15
+  per_equation_dense: 0.04
+  cover_page: 1.0
+  toc_page: 0.5
+  glossary_base: 0.5
+  glossary_per_topic: 0.08
+  interview_questions_per_topic: 0.18
+  practice_problems_per_topic: 0.25
+
+# Source-support density benchmarks (words per honest non-padded page)
+source_support:
+  words_per_page_min: 100
+  words_per_page_max: 150
+  outline_bonus_per_bullet_topic: 0.35
+  no_padding_ratio_threshold: 1.25  # warn if requested > supported_max * threshold
+
+# Post-WRITE auto-adjustment tolerance (using pypdf page count of rendered PDF)
+adjustment:
+  tolerance_pct: 10
+  max_passes: 2
+  tighten_actions:
+    - merge_redundant_bullets
+    - tighten_vertical_spacing
+    - shrink_diagrams
+    - trim_low_value_text
+  expand_actions:
+    - add_worked_examples_ai_added
+    - add_dry_run_trace_ai_added
+    - add_edge_case_notes_ai_added
+
+# Recommendation thresholds (word count + signal heuristics)
+recommendation:
+  cheat_sheet_max_words: 600
+  deep_dive_min_words: 4500
+  deep_dive_min_code_lines: 120

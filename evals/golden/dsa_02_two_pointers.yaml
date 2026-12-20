@@ -1,0 +1,26 @@
+id: dsa_02_two_pointers
+category: dsa
+mode_id: cs_dsa
+target_pages: 2
+title: Two Pointers
+source_text: "Two pointers scan a sorted array from both ends (left=0, right=n-1)\
+  \ to find pairs summing to target in O(n) time and O(1) space. If sum < target advance\
+  \ left; if sum > target decrement right.\n```python\ndef two_sum_sorted(nums, target):\n\
+  \    l, r = 0, len(nums) - 1\n    while l < r:\n        s = nums[l] + nums[r]\n\
+  \        if s == target: return (l, r)\n        if s < target: l += 1\n        else:\
+  \ r -= 1\n    return None\nprint(two_sum_sorted([2,7,11,15], 9))\n# Expected Output:\
+  \ (0, 1)\n```"
+expected_sections:
+- Intuition
+- Code
+- Complexity
+expected_terms:
+- O(n)
+- O(1)
+- sorted
+expect_code: true
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: What happens when pair sum is smaller than target?
+  must_contain: advance left

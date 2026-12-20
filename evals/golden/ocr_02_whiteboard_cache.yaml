@@ -1,0 +1,27 @@
+id: ocr_02_whiteboard_cache
+category: ocr
+mode_id: cs_hld
+target_pages: 1
+title: Caching Strategies Whiteboard
+source_text: '[WB photo blurred corner]
+
+  Cache-Aside: app checks cache -> miss -> DB -> set cache
+
+  Write-Thru: write cache+DB sync (safe, slow)
+
+  Write-Back: write cache only, async flush (fast, risk data loss!)
+
+  LRU evicts least recently uscd key using hash map + doubly linked list O(1)'
+expected_sections:
+- Trade-offs
+expected_terms:
+- Cache-Aside
+- Write-Back
+- LRU
+- O(1)
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: Which caching strategy risks losing writes?
+  must_contain: Write-Back
