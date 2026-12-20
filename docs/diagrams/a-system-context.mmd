@@ -1,0 +1,15 @@
+flowchart LR
+    U["User Browser (/app)"] --> P["Caddy Proxy (127.0.0.1:8080)"]
+    A["Admin Browser (/admin)"] --> P
+    P --> APP["FastAPI App (app)"]
+    APP --> PG["PostgreSQL 17 + pgvector (FORCE RLS)"]
+    APP --> RD["Redis (DB 0 Cache / DB 1 Queue)"]
+    APP --> MO["MinIO (Private S3 Bucket)"]
+    APP --> WK["Pipeline Worker (worker)"]
+    APP --> PW["Playwright Chromium (--disable-gpu)"]
+    WK --> PG
+    WK --> RD
+    WK --> MO
+    WK --> OL["Host Ollama (qwen3.5:9b + nomic-embed-text)"]
+    WK --> CF["Host ComfyUI (Optional FLUX.2 Klein 4B)"]
+    APP --> OL

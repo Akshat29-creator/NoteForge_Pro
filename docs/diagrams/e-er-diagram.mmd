@@ -1,0 +1,38 @@
+erDiagram
+    USERS ||--o{ SESSIONS : "has (RLS)"
+    USERS ||--o{ RECOVERY_CODES : "has (RLS)"
+    USERS ||--o{ PROJECTS : "owns (RLS)"
+    USERS ||--o{ PREFERENCES : "stores (RLS)"
+    USERS ||--o| QUOTAS : "limited by (RLS)"
+    PROJECTS ||--|| DOCUMENTS : "has (RLS)"
+    PROJECTS ||--o{ VERSIONS : "tracks (RLS)"
+    PROJECTS ||--o{ MESSAGES : "logs (RLS)"
+    PROJECTS ||--o{ SOURCES : "attaches (RLS)"
+    PROJECTS ||--o{ CHUNKS : "indexes tsv+vec (RLS)"
+    PROJECTS ||--o{ FACTS : "extracts (RLS)"
+    PROJECTS ||--o{ DOCUMENT_PAGES : "splits (RLS)"
+    PROJECTS ||--o{ FIGURES : "records ledger (RLS)"
+    PROJECTS ||--o{ JOBS : "runs (RLS)"
+    PROJECTS ||--o{ OBJECTS : "stores keys (RLS)"
+    JOBS ||--o{ JOB_EVENTS : "appends (RLS)"
+    ADMINS ||--o{ SESSIONS : "separate nf_admin"
+    ADMINS ||--o{ INVITES : "issues"
+    ADMINS ||--o{ ADMIN_NOTIFICATIONS : "reads"
+    AUDIT_LOG {
+      bigserial id PK
+      varchar actor_type
+      varchar action
+      varchar prev_hash
+      varchar entry_hash
+    }
+    SETTINGS {
+      uuid id PK
+      varchar key
+      int version
+    }
+    EVAL_RUNS {
+      uuid id PK
+      varchar suite_name
+      jsonb metrics
+      bool passed
+    }

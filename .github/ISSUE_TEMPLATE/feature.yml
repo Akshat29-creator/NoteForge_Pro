@@ -1,0 +1,26 @@
+name: Feature request
+description: Propose a new capability or improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What workflow or pain point does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Note whether this can stay local-first and deterministic.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Compatibility checks
+      options:
+        - label: Works 100% offline with no cloud APIs or CDNs
+        - label: Respects 8 GB VRAM budget / GPU hand-off
+        - label: Respects per-user PostgreSQL RLS & admin metadata-only boundary

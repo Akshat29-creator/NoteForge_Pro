@@ -1,0 +1,36 @@
+flowchart TB
+    subgraph HOST["Host Machine (Windows / WSL2)"]
+      OL["Ollama :11434"]
+      CF["ComfyUI :8188 (optional)"]
+    end
+    subgraph EDGE["edge network (127.0.0.1 only)"]
+      PX["proxy (Caddy :8080)"]
+      TLS["caddy-tls (profile: tls)"]
+      PGA["pgadmin (profile: tools)"]
+      GRF["grafana (profile: obs)"]
+    end
+    subgraph BACKEND["backend network (internal: true)"]
+      DB["db (pgvector/pgvector:pg17) - vol: pg_data"]
+      RD["redis (DB 0 LRU / DB 1 queue) - vol: redis_data"]
+      MO["minio (private bucket) - vol: minio_data"]
+      MIG["migrate (one-shot Alembic)"]
+      BK["backup (pg_dump + MinIO mirror)"]
+      PROM["prometheus / loki / otel (profile: obs)"]
+      APP["app (FastAPI + static SPAs)"]
+      WK["worker (GPU scheduler)"]
+      TR["test-runner (profile: test, noteforge_test)"]
+    end
+    PX --> APP
+    APP --> DB
+    APP --> RD
+    APP --> MO
+    WK --> DB
+    WK --> RD
+    WK --> MO
+    MIG --> DB
+    MIG --> MO
+    BK --> DB
+    BK --> MO
+    APP -. "host_ai bridge" .-> OL
+    WK -. "host_ai bridge" .-> OL
+    WK -. "host_ai bridge" .-> CF

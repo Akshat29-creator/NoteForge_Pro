@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="NoteForge Pro banner">
+  <defs>
+    <pattern id="grid-d" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ECE9E1" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="320" fill="#1C1B19"/>
+  <rect width="1280" height="320" fill="url(#grid-d)"/>
+  <rect x="0" y="0" width="1280" height="4" fill="#D9825B"/>
+  <!-- Subtle node-and-edge graph motif (right side) -->
+  <g stroke="#9DB2CE" stroke-opacity="0.24" stroke-width="1.5" fill="none">
+    <line x1="870" y1="88" x2="975" y2="62"/>
+    <line x1="870" y1="88" x2="960" y2="168"/>
+    <line x1="975" y1="62" x2="1095" y2="112"/>
+    <line x1="960" y1="168" x2="1095" y2="112"/>
+    <line x1="960" y1="168" x2="1045" y2="246"/>
+    <line x1="1095" y1="112" x2="1198" y2="184"/>
+    <line x1="1045" y1="246" x2="1198" y2="184"/>
+    <line x1="975" y1="62" x2="1145" y2="48"/>
+    <line x1="1095" y1="112" x2="1145" y2="48"/>
+    <line x1="835" y1="226" x2="960" y2="168"/>
+    <line x1="835" y1="226" x2="1045" y2="246"/>
+  </g>
+  <g>
+    <circle cx="870" cy="88" r="7" fill="#9DB2CE" fill-opacity="0.85"/>
+    <circle cx="975" cy="62" r="5" fill="#D9825B" fill-opacity="0.9"/>
+    <circle cx="960" cy="168" r="9" fill="#1C1B19" stroke="#9DB2CE" stroke-width="2.5"/>
+    <circle cx="960" cy="168" r="3.5" fill="#D9825B"/>
+    <circle cx="1095" cy="112" r="7" fill="#9DB2CE" fill-opacity="0.85"/>
+    <circle cx="1045" cy="246" r="6" fill="#9DB2CE" fill-opacity="0.5"/>
+    <circle cx="1198" cy="184" r="7" fill="#D9825B" fill-opacity="0.9"/>
+    <circle cx="1145" cy="48" r="4.5" fill="#9DB2CE" fill-opacity="0.45"/>
+    <circle cx="835" cy="226" r="5" fill="#D9825B" fill-opacity="0.65"/>
+  </g>
+  <!-- Document emblem -->
+  <g transform="translate(80, 96)">
+    <rect width="58" height="72" rx="8" fill="#262522" stroke="#9DB2CE" stroke-width="2.2"/>
+    <line x1="13" y1="21" x2="45" y2="21" stroke="#D9825B" stroke-width="3" stroke-linecap="round"/>
+    <line x1="13" y1="34" x2="45" y2="34" stroke="#ECE9E1" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="13" y1="45" x2="39" y2="45" stroke="#ECE9E1" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="13" y1="56" x2="31" y2="56" stroke="#ECE9E1" stroke-opacity="0.35" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <!-- Wordmark + tagline -->
+  <text x="162" y="144" font-family="Georgia, 'Times New Roman', serif" font-size="58" font-weight="700" fill="#ECE9E1" letter-spacing="-0.8">NoteForge <tspan fill="#D9825B">Pro</tspan></text>
+  <text x="164" y="182" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20" fill="#B5B0A6">Local, offline, multi-user AI study-notes studio</text>
+  <g transform="translate(164, 206)">
+    <rect width="128" height="28" rx="4" fill="#262522" stroke="#3D3A35" stroke-width="1"/>
+    <text x="64" y="18.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#ECE9E1">100% LOCAL</text>
+    <rect x="140" width="166" height="28" rx="4" fill="#262522" stroke="#3D3A35" stroke-width="1"/>
+    <text x="223" y="18.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#ECE9E1">POSTGRES 17 + RLS</text>
+    <rect x="318" width="150" height="28" rx="4" fill="#262522" stroke="#3D3A35" stroke-width="1"/>
+    <text x="393" y="18.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#ECE9E1">OLLAMA + COMFYUI</text>
+  </g>
+  <rect x="0" y="318" width="1280" height="2" fill="#34322E"/>
+</svg>

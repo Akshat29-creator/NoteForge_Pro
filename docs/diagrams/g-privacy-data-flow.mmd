@@ -1,0 +1,11 @@
+flowchart LR
+    subgraph LOCAL["100% On-Machine Boundary"]
+      SRC["User Uploads / Handwriting / Code"] --> APP["FastAPI + Worker"]
+      APP --> PG["PostgreSQL 17 (RLS per user_id)"]
+      APP --> MO["MinIO Private Bucket (60s presign)"]
+      APP --> OL["Host Ollama (inference only)"]
+      APP --> CF["Host ComfyUI (optional images)"]
+      PG --> META["admin_meta_* views (IDs, counts, sizes only)"]
+      META --> ADM["Admin Console (zero content columns)"]
+    end
+    OUT["Optional Outbound: Manual Model Pull"] -. "explicit opt-in only" .-> OL

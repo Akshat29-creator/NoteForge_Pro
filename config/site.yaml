@@ -6,7 +6,7 @@ site:
   short_name: "NoteForge"
   tagline: "Turn raw notes into beautiful study PDFs. Privately, on your own machine."
   version: "1.0.0"
-  license: "MIT (update if different)"
+  license: "MIT"
   author: "Akshat Awasthi"
   credit_line: "Designed and built by Akshat Awasthi"
   app_credit: "Built by Akshat Awasthi"

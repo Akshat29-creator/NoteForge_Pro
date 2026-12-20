@@ -1,0 +1,21 @@
+{
+  "captured_at": "2026-12-20",
+  "compose_stack_idle": {
+    "noteforge-app-1": { "mem_mib": 106.8, "limit": "2GiB", "cpu_pct": 0.13 },
+    "noteforge-worker-1": { "mem_mib": 48.2, "limit": "2GiB", "cpu_pct": 36.50 },
+    "noteforge-db-1": { "mem_mib": 80.32, "limit": "4GiB", "cpu_pct": 4.82 },
+    "noteforge-minio-1": { "mem_mib": 85.57, "limit": "1GiB", "cpu_pct": 3.30 },
+    "noteforge-proxy-1": { "mem_mib": 11.98, "limit": "256MiB", "cpu_pct": 0.00 },
+    "noteforge-redis-1": { "mem_mib": 5.184, "limit": "768MiB", "cpu_pct": 0.31 },
+    "noteforge-backup-1": { "mem_mib": 0.6, "limit": "256MiB", "cpu_pct": 0.00 },
+    "total_idle_mib": 338.65
+  },
+  "image_sizes": {
+    "noteforge-pro:local": "2.59GB",
+    "noteforge-backup:local": "468MB",
+    "pgvector/pgvector:pg17": "686MB",
+    "pgsty/minio:latest": "216MB",
+    "caddy:2-alpine": "92MB",
+    "redis:7-alpine": "58.5MB"
+  }
+}

@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use NoteForge Pro in your work, please cite it using the metadata below."
+title: "NoteForge Pro"
+type: software
+authors:
+  - family-names: "Awasthi"
+    given-names: "Akshat"
+version: "1.0.0"
+date-released: "2026-12-20"
+license: "MIT"
+repository-code: "https://github.com/Akshat29-creator/NoteForge_Pro"
+keywords:
+  - local-llm
+  - study-notes
+  - pdf-generation
+  - ollama
+  - postgresql
+  - pgvector
+  - row-level-security
+  - fastapi
