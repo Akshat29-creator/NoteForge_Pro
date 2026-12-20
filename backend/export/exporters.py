@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import pymupdf
+import pypdfium2 as pdfium
 
 
 def generate_anki_csv(md_text: str, project_title: str, tags: list[str] | None = None) -> str:
@@ -123,12 +123,23 @@ def export_docx_bytes(title: str, md_text: str) -> bytes:
 
 
 def export_pdf_pages_png_zip(pdf_path: Path, dpi: int = 130) -> bytes:
-    """Render every page of an exported PDF to PNG and bundle into a ZIP archive."""
+    """Render every page of an exported PDF to PNG via pypdfium2 and bundle into a ZIP archive."""
     buf = io.BytesIO()
-    with pymupdf.open(str(pdf_path)) as doc, zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for idx, page in enumerate(doc, start=1):
-            pix = page.get_pixmap(dpi=dpi)
-            zf.writestr(f"{pdf_path.stem}_page_{idx:02d}.png", pix.tobytes("png"))
+    doc = pdfium.PdfDocument(str(pdf_path))
+    scale = dpi / 72.0
+    try:
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for idx in range(len(doc)):
+                page = doc[idx]
+                try:
+                    pil_img = page.render(scale=scale).to_pil().convert("RGB")
+                    p_buf = io.BytesIO()
+                    pil_img.save(p_buf, format="PNG")
+                    zf.writestr(f"{pdf_path.stem}_page_{idx + 1:02d}.png", p_buf.getvalue())
+                finally:
+                    page.close()
+    finally:
+        doc.close()
     return buf.getvalue()
 
 

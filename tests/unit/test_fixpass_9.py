@@ -19,7 +19,6 @@ import re
 import secrets
 from pathlib import Path
 
-import fitz
 import httpx
 from PIL import Image
 
@@ -99,13 +98,28 @@ def test_item1_multicol_tables_and_lint_content_box(tmp_path: Path):
     assert "within_content_box" in report_ok["checks"]
     assert report_ok["checks"]["within_content_box"] is True, report_ok["warnings"]
 
+    # Pure-Python minimal 2-page PDF with text overflowing past right content margin on page 2
     bad_pdf = tmp_path / "overflow.pdf"
-    doc = fitz.open()
-    doc.new_page(width=595, height=842)
-    p2 = doc.new_page(width=595, height=842)
-    p2.insert_text((550, 120), "OVERFLOW_BEYOND_RIGHT_MARGIN_CONTENT_BOX", fontsize=12)
-    doc.save(str(bad_pdf))
-    doc.close()
+    stream = b"BT /F1 12 Tf 550 722 Td (OVERFLOW_BEYOND_RIGHT_MARGIN_CONTENT_BOX) Tj ET"
+    objs = [
+        b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        b"2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >> endobj\n",
+        b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >> endobj\n",
+        b"4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >> endobj\n",
+        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+        f"6 0 obj << /Length {len(stream)} >> stream\n".encode("ascii") + stream + b"\nendstream endobj\n",
+    ]
+    buf = bytearray(b"%PDF-1.4\n")
+    offs = [0]
+    for o in objs:
+        offs.append(len(buf))
+        buf.extend(o)
+    xref_pos = len(buf)
+    buf.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("ascii"))
+    for off in offs[1:]:
+        buf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    buf.extend(f"trailer << /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii"))
+    bad_pdf.write_bytes(bytes(buf))
 
     report_bad = lint_pdf(bad_pdf)
     assert report_bad["checks"]["within_content_box"] is False

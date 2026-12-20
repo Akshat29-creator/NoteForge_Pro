@@ -96,12 +96,10 @@ def check_zip_bomb(
 
 
 def check_pdf_page_limit(path: Path, max_pages: int = DEFAULT_MAX_PDF_PAGES) -> int:
-    import pymupdf
-    doc = pymupdf.open(str(path))
-    try:
-        n = len(doc)
-        if n > max_pages:
-            raise UploadRejectedError(f"PDF has {n} pages (limit {max_pages}).")
-        return n
-    finally:
-        doc.close()
+    from pypdf import PdfReader
+
+    reader = PdfReader(str(path))
+    n = len(reader.pages)
+    if n > max_pages:
+        raise UploadRejectedError(f"PDF has {n} pages (limit {max_pages}).")
+    return n

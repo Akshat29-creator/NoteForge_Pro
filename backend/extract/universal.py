@@ -122,32 +122,43 @@ def extract_file(file_path: Path, filename: str, *, uploads_dir: Path | None = N
         wb.close()
     elif ext == ".pdf":
         source_type = "pdf"
-        import fitz  # PyMuPDF
+        import pypdfium2 as pdfium
+        from pypdf import PdfReader
 
-        doc = fitz.open(str(file_path))
+        reader = PdfReader(str(file_path))
+        n_pages = len(reader.pages)
         page_texts: list[str] = []
         scanned_pages: list[int] = []
-        for idx, page in enumerate(doc):
-            txt = (page.get_text("text") or "").strip()
-            if len(txt) < 40:
-                scanned_pages.append(idx + 1)
-                if uploads_dir and len(scanned_pages) <= 8:
-                    # Render scanned page to PNG for vision OCR
-                    pix = page.get_pixmap(dpi=150)
-                    img_name = f"{file_path.stem}_p{idx+1}.png"
-                    img_out = uploads_dir / img_name
-                    pix.save(str(img_out))
-                    embedded_images.append({"filename": img_name, "path": str(img_out), "page": str(idx + 1)})
-            page_texts.append(f"--- Page {idx+1} ---\n{txt}")
+        pdf_doc: Any | None = None
+        try:
+            for idx, page in enumerate(reader.pages):
+                txt = (page.extract_text() or "").strip()
+                if len(txt) < 40:
+                    scanned_pages.append(idx + 1)
+                    if uploads_dir and len(scanned_pages) <= 8:
+                        if pdf_doc is None:
+                            pdf_doc = pdfium.PdfDocument(str(file_path))
+                        p_obj = pdf_doc[idx]
+                        try:
+                            pil_img = p_obj.render(scale=150.0 / 72.0).to_pil().convert("RGB")
+                            img_name = f"{file_path.stem}_p{idx+1}.png"
+                            img_out = uploads_dir / img_name
+                            pil_img.save(str(img_out), format="PNG")
+                            embedded_images.append({"filename": img_name, "path": str(img_out), "page": str(idx + 1)})
+                        finally:
+                            p_obj.close()
+                page_texts.append(f"--- Page {idx+1} ---\n{txt}")
+        finally:
+            if pdf_doc is not None:
+                pdf_doc.close()
         extracted_text = "\n\n".join(page_texts)
-        metadata["pdf_pages"] = len(doc)
+        metadata["pdf_pages"] = n_pages
         metadata["scanned_pages"] = scanned_pages
         if scanned_pages:
             warnings.append(
                 f"{len(scanned_pages)} page(s) look scanned/image-only ({scanned_pages[:5]}). "
                 "Extracted page PNGs for vision OCR."
             )
-        doc.close()
     elif ext == ".docx":
         source_type = "docx"
         import docx
@@ -216,15 +227,49 @@ def extract_file(file_path: Path, filename: str, *, uploads_dir: Path | None = N
         extracted_text = soup.get_text("\n", strip=True)
     elif ext == ".epub":
         source_type = "epub"
-        from ebooklib import epub, ITEM_DOCUMENT
+        import posixpath
+        import xml.etree.ElementTree as ET
+        import zipfile
 
-        book = epub.read_epub(str(file_path))
         chapters: list[str] = []
-        for item in book.get_items_of_type(ITEM_DOCUMENT):
-            soup = BeautifulSoup(item.get_content(), "html.parser")
-            txt = soup.get_text("\n", strip=True)
-            if txt:
-                chapters.append(txt)
+        with zipfile.ZipFile(str(file_path), "r") as zf:
+            names = set(zf.namelist())
+            doc_paths: list[str] = []
+            # Follow OPF container -> manifest -> spine reading order (stdlib XML, zero AGPL deps)
+            if "META-INF/container.xml" in names:
+                try:
+                    croot = ET.fromstring(zf.read("META-INF/container.xml"))
+                    rf = croot.find(".//{*}rootfile")
+                    opf_path = rf.attrib.get("full-path", "") if rf is not None else ""
+                    if opf_path in names:
+                        opf_dir = posixpath.dirname(opf_path)
+                        oroot = ET.fromstring(zf.read(opf_path))
+                        manifest: dict[str, tuple[str, str]] = {}
+                        for item in oroot.findall(".//{*}manifest/{*}item"):
+                            iid = item.attrib.get("id", "")
+                            href = item.attrib.get("href", "").split("#", 1)[0]
+                            mtype = item.attrib.get("media-type", "")
+                            if iid and href:
+                                resolved = posixpath.normpath(posixpath.join(opf_dir, href)) if opf_dir else posixpath.normpath(href)
+                                if not resolved.startswith("..") and resolved in names:
+                                    manifest[iid] = (resolved, mtype)
+                        for iref in oroot.findall(".//{*}spine/{*}itemref"):
+                            entry = manifest.get(iref.attrib.get("idref", ""))
+                            if entry and ("html" in entry[1] or entry[0].lower().endswith((".xhtml", ".html", ".htm"))):
+                                doc_paths.append(entry[0])
+                except ET.ParseError:
+                    doc_paths = []
+            if not doc_paths:
+                doc_paths = sorted(n for n in names if n.lower().endswith((".xhtml", ".html", ".htm")) and not n.startswith("__MACOSX/"))
+            for dp in doc_paths:
+                if ".." in dp.split("/"):
+                    continue
+                soup = BeautifulSoup(zf.read(dp), "html.parser")
+                for tag in soup(["script", "style"]):
+                    tag.decompose()
+                txt = soup.get_text("\n", strip=True)
+                if txt:
+                    chapters.append(txt)
         extracted_text = "\n\n---\n\n".join(chapters)
         metadata["chapters"] = len(chapters)
     else:
