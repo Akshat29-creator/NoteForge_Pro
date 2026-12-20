@@ -106,7 +106,7 @@ jobs:
           load: true
           tags: noteforge-pro:ci
       - name: Trivy image vulnerability scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: noteforge-pro:ci
           severity: CRITICAL,HIGH
