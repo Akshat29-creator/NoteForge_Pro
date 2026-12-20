@@ -171,7 +171,10 @@ async def _inspect_state() -> dict[str, int | str]:
     return info
 
 
-def _create_pg_dump_and_minio_manifest(backup_dir: Path | None = None) -> dict[str, str]:
+def _create_pg_dump_and_minio_manifest(
+    backup_dir: Path | None = None,
+    existing_pg_dump: Path | None = None,
+) -> dict[str, str]:
     """Create a custom-format pg_dump backup and a MinIO object manifest JSON, returning paths + SHA-256."""
     from backend.storage.minio_store import MinioObjectStore
 
@@ -179,14 +182,17 @@ def _create_pg_dump_and_minio_manifest(backup_dir: Path | None = None) -> dict[s
     bdir = backup_dir or (ROOT / "backups")
     bdir.mkdir(parents=True, exist_ok=True)
 
-    # 1. pg_dump custom format (host binary or docker compose exec -T db pg_dump)
+    # 1. pg_dump custom format (external pre-captured dump, host binary, or docker compose exec -T db pg_dump)
     mig_url = os.environ["MIGRATION_DATABASE_URL"]
     parsed = urlparse(mig_url)
     pg_db = (parsed.path or "").lstrip("/") or os.getenv("POSTGRES_DB", "noteforge")
     pg_user = parsed.username or os.getenv("POSTGRES_USER", "noteforge_owner")
-    dump_path = bdir / f"pre_reset_{ts}.dump"
+    dump_path = existing_pg_dump if existing_pg_dump is not None else (bdir / f"pre_reset_{ts}.dump")
 
-    if shutil.which("pg_dump"):
+    if existing_pg_dump is not None:
+        if not dump_path.is_file() or dump_path.stat().st_size == 0:
+            raise RuntimeError(f"Pre-captured pg_dump missing or empty: {dump_path}")
+    elif shutil.which("pg_dump"):
         libpq_url = mig_url.replace("postgresql+asyncpg://", "postgresql://").replace("postgresql+psycopg://", "postgresql://")
         with dump_path.open("wb") as out_f:
             subprocess.run(["pg_dump", "-Fc", "--dbname", libpq_url], stdout=out_f, check=True)
@@ -365,6 +371,7 @@ def main() -> int:
     parser.add_argument("--yes", action="store_true", help="Skip interactive confirmation (CI/scratch only).")
     parser.add_argument("--include-admins", action="store_true", help="Also wipe admins & rebuild schema (refused if ADMIN_BOOTSTRAP_PASSWORD is empty).")
     parser.add_argument("--skip-local-data", action="store_true", help="Leave local data/ untouched (used when cleaning separately).")
+    parser.add_argument("--existing-pg-dump", default=None, help="Path to pre-captured pg_dump -Fc file (used when running inside app container without pg_dump).")
     parser.add_argument("--demo", action="store_true", help="Run scripts/seed_demo.py --demo after reset.")
     args = parser.parse_args()
 
@@ -413,7 +420,9 @@ def main() -> int:
             return 1
 
     # Always create pg_dump + MinIO manifest backup before applying (never skipped!)
-    binfo = _create_pg_dump_and_minio_manifest()
+    binfo = _create_pg_dump_and_minio_manifest(
+        existing_pg_dump=Path(args.existing_pg_dump) if args.existing_pg_dump else None,
+    )
     print(f"Backup pg_dump: {binfo['pg_dump_path']} ({_fmt(int(binfo['pg_dump_bytes']))})")
     print(f"  SHA-256: {binfo['pg_dump_sha256']}")
     print(f"Backup MinIO manifest: {binfo['minio_manifest_path']} ({binfo['minio_object_count']} objects)")
