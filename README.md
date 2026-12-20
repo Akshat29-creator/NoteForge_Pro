@@ -43,6 +43,8 @@
 <a id="demo"></a>
 <p align="center">
   <img alt="Animated walkthrough of NoteForge Pro landing page, studio preview, 10-theme contact sheet, and generated PDF pages" src="docs/assets/demo.gif" width="900">
+  <br>
+  <sub><a href="docs/assets/demo.mp4">Download HD walkthrough (<code>demo.mp4</code>, 1280&times;720 H.264, 875 KB)</a></sub>
 </p>
 
 ## What it is
@@ -441,7 +443,7 @@ Latest verified post-cleanup run: **`1` integration test passed** and **`106` un
 - Requires a local GPU for acceptable LLM speed (`qwen3.5:9b` uses ~`6.8 GB` VRAM<!-- src: benchmarks/measured_results.json -->).
 - `faster-whisper` audio transcription and URL fetching are disabled by default.
 - Live A/B eval data currently covers only 1 case (`dsa_binary_search`), and the publish gate failed on that sample (`groundedness -0.023`<!-- src: evals/results/ab_20261220_115657.json -->).
-- `demo.gif` is a 5-scene animated walkthrough (`555.2 KB`); drag `demo.mp4` into the GitHub editor manually if you want a higher-resolution hosted video.
+- `demo.gif` (`555.2 KB`) previews inline; [`docs/assets/demo.mp4`](docs/assets/demo.mp4) (`874.6 KB`, 1280&times;720 H.264) is downloadable directly (drag it into the GitHub README editor manually if you want an inline hosted video player).
 - `pgsty/minio` runs MinIO server (AGPL-3.0) as an unmodified external container; `psycopg` is LGPL-3.0-only. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ---
