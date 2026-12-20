@@ -10,7 +10,6 @@ import pytest
 import redis.asyncio as aioredis
 from sqlalchemy import text
 
-from backend.db.engine import user_scoped_session
 from backend.db.pg_repo import PgUserRepo
 from backend.db.uuids import uuid7
 from backend.storage.minio_store import MinioObjectStore
@@ -45,7 +44,7 @@ def test_keep_admin_reset_preserves_admin_and_audit_chain_on_isolated_db() -> No
             repo = PgUserRepo(app_sf, uid)
             proj = await repo.create_project(title="To Wipe")
             await repo.save_document(proj["id"], "# Wipe Me\nTemporary content.")
-            jid = await repo.create_job(project_id=proj["id"], job_type="pipeline_run", model_used="mock")
+            await repo.create_job(project_id=proj["id"], job_type="pipeline_run", model_used="mock")
 
             store = MinioObjectStore()
             put = store.put_user_object(user_id=uid, project_id=proj["id"], data=b"test-blob", content_type="text/plain")

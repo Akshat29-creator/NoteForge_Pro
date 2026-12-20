@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 
-from backend.prompt_engine.auto_mode import resolve_auto_prompt_id
 from backend.design.director import direct_design
+from backend.prompt_engine.auto_mode import resolve_auto_prompt_id
 from backend.render.pdf_html import (
     _apply_smart_keyterm_chips,
     build_pdf_html,
@@ -170,7 +170,9 @@ def test_ten_themes_and_structural_css():
 
 def test_chat_sequence_order_and_upgraded_diagrams():
     from datetime import datetime, timezone
+
     from sqlalchemy import text
+
     from backend.db.engine import user_scoped_session
     from backend.db.uuids import uuid7
     from backend.render.svg_ds import render_svg_ds
@@ -282,6 +284,7 @@ def test_opt_in_ai_images_default_off():
 
 def test_multitenant_customer_id_pages_and_hard_delete(tmp_path):
     from sqlalchemy import text
+
     from backend.db.engine import user_scoped_session
     from backend.db.pg_repo import PgUserRepo
     from backend.db.uuids import uuid7

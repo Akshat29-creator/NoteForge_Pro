@@ -58,7 +58,7 @@ def _create_windows_job(memory_limit_bytes: int = 256 * 1024 * 1024) -> int | No
     if os.name != "nt":
         return None
     try:
-        kernel32 = ctypes.windll.kernel32
+        kernel32 = getattr(ctypes, "windll").kernel32
         job = kernel32.CreateJobObjectW(None, None)
         if not job:
             return None
@@ -114,7 +114,7 @@ def _assign_and_close_job(job_handle: int | None, proc: subprocess.Popen[str]) -
     if not job_handle or os.name != "nt":
         return
     try:
-        ctypes.windll.kernel32.AssignProcessToJobObject(job_handle, int(getattr(proc, "_handle")))
+        getattr(ctypes, "windll").kernel32.AssignProcessToJobObject(job_handle, int(getattr(proc, "_handle")))
     except Exception:
         pass
 
@@ -182,7 +182,7 @@ def run_python_sandbox(
         finally:
             if job and os.name == "nt":
                 try:
-                    ctypes.windll.kernel32.CloseHandle(job)
+                    getattr(ctypes, "windll").kernel32.CloseHandle(job)
                 except Exception:
                     pass
 

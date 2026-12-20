@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 from backend.config import ROOT_DIR
@@ -53,7 +52,8 @@ def local_font_faces_css(asset_mode: str = "file") -> str:
 
 def cover_svg_motif(motif: str, accent: str, accent2: str, *, seed_title: str = "NoteForge", domain: str = "dsa") -> str:
     if motif == "codex_gen":
-        import hashlib, math
+        import hashlib
+        import math
         h = int(hashlib.sha256((seed_title or "codex").encode("utf-8")).hexdigest()[:12], 16)
         # Left vertical indigo band + deterministic title-seeded nodes/edges (DSA/HLD) or waveforms (ML)
         if any(k in (domain or "").lower() for k in ("ml", "ai", "math", "neural")):
@@ -209,29 +209,29 @@ def structural_theme_css(theme: dict[str, Any], density_level: int = 0) -> str:
         .dr-changed {{ background: #FEF3C7 !important; color: #92400E !important; font-family: 'JetBrains Mono', monospace; }}
         """
     if tid == "pastel_notebook":
-        return f"""
-        body {{ background-image: radial-gradient(rgba(147,197,253,0.45) 1.2px, transparent 1.2px); background-size: 16px 16px; }}
-        .nf-callout {{ border-radius: 16px; border: 1.5px solid rgba(0,0,0,0.06); box-shadow: 0 4px 12px rgba(59,59,79,0.06); transform: rotate(-0.2deg); }}
-        .nf-toc {{ border-radius: 18px; background: #FFF7ED; border: 2px dashed #F9A8D4; }}
-        h2.nf-chapter {{ border-bottom: 2px dotted #93C5FD; }}
+        return """
+        body { background-image: radial-gradient(rgba(147,197,253,0.45) 1.2px, transparent 1.2px); background-size: 16px 16px; }
+        .nf-callout { border-radius: 16px; border: 1.5px solid rgba(0,0,0,0.06); box-shadow: 0 4px 12px rgba(59,59,79,0.06); transform: rotate(-0.2deg); }
+        .nf-toc { border-radius: 18px; background: #FFF7ED; border: 2px dashed #F9A8D4; }
+        h2.nf-chapter { border-bottom: 2px dotted #93C5FD; }
         """
     if tid == "bold_magazine":
-        return f"""
-        .cover-badge {{ color: #0A0A0A !important; background: #FFD400 !important; border: none !important; }}
-        h2.nf-chapter {{ background: #0A0A0A; color: #FFFFFF !important; padding: 8px 12px; border-bottom: 4px solid #FF4D2E; border-radius: 2px; }}
-        .nf-sec-num {{ background: #FFD400 !important; color: #0A0A0A !important; border-radius: 2px; font-weight: 900; }}
-        blockquote {{ border-left: 6px solid #FF4D2E; background: #FFF8E1; font-size: 10.6pt; font-weight: 600; }}
-        table {{ border-radius: 0; border: 2px solid #0A0A0A; }}
+        return """
+        .cover-badge { color: #0A0A0A !important; background: #FFD400 !important; border: none !important; }
+        h2.nf-chapter { background: #0A0A0A; color: #FFFFFF !important; padding: 8px 12px; border-bottom: 4px solid #FF4D2E; border-radius: 2px; }
+        .nf-sec-num { background: #FFD400 !important; color: #0A0A0A !important; border-radius: 2px; font-weight: 900; }
+        blockquote { border-left: 6px solid #FF4D2E; background: #FFF8E1; font-size: 10.6pt; font-weight: 600; }
+        table { border-radius: 0; border: 2px solid #0A0A0A; }
         """
     if tid == "mono_press":
-        return f"""
-        .nf-cover {{ border: 2px solid #111; }}
-        h2.nf-chapter {{ border-bottom: 2px solid #111; }}
-        .nf-sec-num {{ background: #FFFFFF !important; color: #111 !important; border: 2px solid #111; border-radius: 0; }}
-        .nf-callout {{ background: #F5F5F5 !important; border: 1px solid #111; border-left: 5px solid #111 !important; border-radius: 0; }}
-        .bigo {{ background: #FFFFFF !important; color: #111 !important; border: 1.5px solid #111 !important; border-radius: 2px; }}
-        table {{ border-radius: 0; border: 1.5px solid #111; }}
-        blockquote {{ border-left: 4px solid #111; background: #F7F7F7; border-radius: 0; }}
+        return """
+        .nf-cover { border: 2px solid #111; }
+        h2.nf-chapter { border-bottom: 2px solid #111; }
+        .nf-sec-num { background: #FFFFFF !important; color: #111 !important; border: 2px solid #111; border-radius: 0; }
+        .nf-callout { background: #F5F5F5 !important; border: 1px solid #111; border-left: 5px solid #111 !important; border-radius: 0; }
+        .bigo { background: #FFFFFF !important; color: #111 !important; border: 1.5px solid #111 !important; border-radius: 2px; }
+        table { border-radius: 0; border: 1.5px solid #111; }
+        blockquote { border-left: 4px solid #111; background: #F7F7F7; border-radius: 0; }
         """
     if tid == "midnight":
         return f"""

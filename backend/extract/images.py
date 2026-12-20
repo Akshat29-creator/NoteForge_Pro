@@ -83,11 +83,11 @@ def transform_image(
     with Image.open(image_path) as raw:
         img = ImageOps.exif_transpose(raw)
         if crop_box:
-            l, t, r, b = crop_box
-            l, t = max(0, l), max(0, t)
-            r, b = min(img.width, r), min(img.height, b)
-            if r > l and b > t:
-                img = img.crop((l, t, r, b))
+            left, top, right, bottom = crop_box
+            left, top = max(0, left), max(0, top)
+            right, bottom = min(img.width, right), min(img.height, bottom)
+            if right > left and bottom > top:
+                img = img.crop((left, top, right, bottom))
         if rotate_deg % 360 != 0:
             # PIL rotates counter-clockwise for positive angles
             img = img.rotate(-rotate_deg, expand=True)

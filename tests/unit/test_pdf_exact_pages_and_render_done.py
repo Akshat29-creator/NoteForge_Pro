@@ -13,10 +13,10 @@ from pathlib import Path
 from PIL import Image
 from pypdf import PdfReader
 
-from backend.pdf.page_fit import compute_page_word_budget, render_pdf_with_page_fit
 from backend.design.director import direct_design
 from backend.pdf.exporter import render_html_to_pdf
 from backend.pdf.lint import lint_pdf
+from backend.pdf.page_fit import compute_page_word_budget, render_pdf_with_page_fit
 from backend.render.theme_css import structural_theme_css
 from backend.render.themes import get_theme
 

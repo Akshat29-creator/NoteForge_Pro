@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.render.themes import list_themes
+from backend.render.themes import list_themes  # noqa: E402
 
 
 def load_real_metrics() -> list[dict[str, str]]:

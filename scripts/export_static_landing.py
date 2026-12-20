@@ -26,6 +26,7 @@ def record_demo_video(site_dir: Path, out_webm: Path, duration_s: int = 12) -> N
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     from playwright.sync_api import sync_playwright
+
     from backend.config import PLAYWRIGHT_CHROMIUM_ARGS
 
     tmp_vid_dir = ROOT / "data" / "tmp_vid"

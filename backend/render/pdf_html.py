@@ -132,7 +132,6 @@ def _apply_smart_keyterm_chips(html_fragment: str) -> str:
             return f'<strong class="nf-chip">{inner}</strong>'
         return f"<strong>{inner}</strong>"
 
-    parts = re.split(r'(<div class="nf-code[\s\S]*?</div></div>|<[^>]+>)', html_fragment)
     # Process inline <strong>...</strong> cleanly across the whole HTML except inside code blocks
     code_stash: dict[str, str] = {}
     def _hide(cm: re.Match[str]) -> str:
@@ -216,7 +215,7 @@ def _render_timeline(raw: str) -> str:
 
 
 def _render_steps(raw: str) -> str:
-    lines = [l.strip().lstrip("-*0123456789.) ").strip() for l in raw.splitlines() if l.strip()]
+    lines = [ln.strip().lstrip("-*0123456789.) ").strip() for ln in raw.splitlines() if ln.strip()]
     items = "".join(
         f'<div class="st-item"><span class="st-num">{i}</span><span class="st-txt">{html.escape(t)}</span></div>'
         for i, t in enumerate(lines, start=1)
@@ -323,7 +322,7 @@ def _render_code_block(lang_header: str, code_text: str, code_theme: str) -> str
     highlighted = highlight(code_text, lexer, formatter).rstrip("\n")
     raw_lines = highlighted.split("\n")
     # Adaptive font-size to avoid mid-line breaks on wide lines
-    max_len = max((len(l) for l in code_text.splitlines()), default=0)
+    max_len = max((len(ln) for ln in code_text.splitlines()), default=0)
     size_cls = "code-sm" if max_len > 88 else "code-md"
 
     rows = []

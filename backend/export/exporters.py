@@ -30,7 +30,7 @@ def generate_anki_csv(md_text: str, project_title: str, tags: list[str] | None =
 
     # 2. Flashcard tables (`| # | Front | Back | Tag |` or `| Front | Back |`)
     for tbl in re.finditer(r"(\|[^\n]+\|\n\|[\s|:-]+\|\n(?:\|[^\n]+\|\n?)+)", md_text):
-        lines = [l.strip() for l in tbl.group(1).strip().splitlines()]
+        lines = [ln.strip() for ln in tbl.group(1).strip().splitlines()]
         hdr = [c.strip().lower() for c in lines[0].strip("|").split("|")]
         if any("front" in h for h in hdr) and any("back" in h for h in hdr):
             fi = next(i for i, h in enumerate(hdr) if "front" in h)
@@ -43,7 +43,7 @@ def generate_anki_csv(md_text: str, project_title: str, tags: list[str] | None =
 
     # 3. Definition callouts -> Concept + Cloze cards
     for m in re.finditer(r":::\s*definition\s*\n([\s\S]*?)\n:::", md_text):
-        body = " ".join(l.strip() for l in m.group(1).splitlines() if l.strip())
+        body = " ".join(ln.strip() for ln in m.group(1).splitlines() if ln.strip())
         bm = re.match(r"\*\*([^*]+)\*\*[:\s-]*(.+)", body)
         if bm:
             term, defn = bm.group(1).strip(), bm.group(2).strip()

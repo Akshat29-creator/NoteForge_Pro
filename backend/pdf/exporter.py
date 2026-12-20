@@ -37,18 +37,6 @@ def render_html_to_pdf(
     # Adjust Chromium scale slightly per quality preset
     scale = {"screen": 1.0, "print": 1.0, "small": 0.96}.get(quality, 1.0)
 
-    header_tpl = (
-        f'<div style="width:100%;font-size:7pt;font-family:Segoe UI,sans-serif;'
-        f'color:#64748b;padding:0 14mm;display:flex;justify-content:space-between;">'
-        f'<span>{running_header[:70]}</span><span>NoteForge Pro</span></div>'
-    )
-    footer_tpl = (
-        '<div style="width:100%;font-size:7pt;font-family:Segoe UI,sans-serif;'
-        'color:#64748b;padding:0 14mm;display:flex;justify-content:space-between;">'
-        '<span>100% Local Study Notes</span>'
-        '<span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>'
-    )
-
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, args=PLAYWRIGHT_CHROMIUM_ARGS)

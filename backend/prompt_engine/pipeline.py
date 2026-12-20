@@ -23,7 +23,6 @@ from backend.prompt_engine.schemas import CritiqueReport, ExtractedChunkFacts, O
 from backend.prompt_engine.terminology import check_and_normalize_terminology
 from backend.prompt_engine.validator import extract_and_strip_fact_tags, validate_section_markdown
 
-
 EmitFn = Callable[[str, dict[str, Any]], Awaitable[None]]
 
 

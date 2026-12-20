@@ -14,7 +14,6 @@ from sqlalchemy import text
 
 from backend.auth.gpu_queue import GpuScheduler
 from backend.db.engine import user_scoped_session
-from backend.db.pg_repo import PgUserRepo
 from backend.db.uuids import uuid7
 from backend.observability.metrics import JsonLogFormatter, current_request_id
 from backend.security.untrusted import (
@@ -31,7 +30,8 @@ from backend.security.upload_guard import (
     sniff_magic_bytes,
 )
 from backend.security.url_guard import UnsafeUrlError, validate_fetch_url
-from tests.conftest import get_test_base_url as api_base_url, run_async, temp_pg_user_repo
+from tests.conftest import get_test_base_url as api_base_url
+from tests.conftest import run_async, temp_pg_user_repo
 
 
 # --- PHASE C: Durable PostgreSQL job_events + SSE replay + Cancel ---

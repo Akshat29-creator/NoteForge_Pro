@@ -29,7 +29,7 @@ def extract_top_takeaways(md_text: str, limit: int = 10) -> list[str]:
         items.append(m.group(1).strip())
     # 2. Remember / Exam Alert / Tip callout bodies
     for m in re.finditer(r":::\s*(remember|exam-alert|tip|mnemonic)\s*\n([\s\S]*?)\n:::", md_text):
-        text = " ".join(l.strip() for l in m.group(2).splitlines() if l.strip())
+        text = " ".join(ln.strip() for ln in m.group(2).splitlines() if ln.strip())
         if text:
             items.append(text[:220])
     # 3. Bold-lead bullet items as backup

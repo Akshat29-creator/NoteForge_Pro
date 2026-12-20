@@ -5,7 +5,7 @@
 
 # Backups & local persistent data (never commit)
 backups/
-data/
+/data/
 outputs/
 uploads/
 caches/

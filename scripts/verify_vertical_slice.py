@@ -41,6 +41,7 @@ def _headers(csrf: str | None = None) -> dict[str, str]:
 def _admin_first_login_check() -> None:
     """Create temporary owner admin directly in Postgres, test full first-login flow via HTTP, then remove it."""
     import asyncio
+
     from argon2 import PasswordHasher
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine

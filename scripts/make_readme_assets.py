@@ -16,8 +16,6 @@ import html
 import io
 import os
 import secrets
-import shutil
-import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -492,8 +490,6 @@ def _capture_live_ui_and_gif(browser: Any, demo_admin: tuple[str, str, str, str]
     for ep in extra_paths:
         if ep.is_file():
             im = Image.open(ep).convert("RGB")
-            w = 900
-            h = int(im.height * (w / im.width))
             canvas = Image.new("RGB", (900, 540), (28, 27, 25))
             im.thumbnail((900, 540), Image.Resampling.LANCZOS)
             canvas.paste(im, ((900 - im.width) // 2, (540 - im.height) // 2))

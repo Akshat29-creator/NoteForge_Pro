@@ -70,6 +70,7 @@ def test_bigo_colorizer_skips_inline_svg_text() -> None:
 
 def test_plan_auto_illustrations_recovers_truncated_json() -> None:
     import asyncio
+
     from backend.images.comfy_client import plan_auto_illustrations
 
     class _FakeOllama:
@@ -88,6 +89,7 @@ def test_plan_auto_illustrations_recovers_truncated_json() -> None:
 
 def test_plan_auto_illustrations_falls_back_on_garbage_json() -> None:
     import asyncio
+
     from backend.images.comfy_client import plan_auto_illustrations
 
     class _BadOllama:

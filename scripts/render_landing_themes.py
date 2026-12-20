@@ -10,12 +10,12 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from PIL import Image
-from playwright.sync_api import sync_playwright
+from PIL import Image  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
 
-from backend.config import PLAYWRIGHT_CHROMIUM_ARGS
-from backend.render.pdf_html import build_pdf_html
-from backend.render.themes import list_themes
+from backend.config import PLAYWRIGHT_CHROMIUM_ARGS  # noqa: E402
+from backend.render.pdf_html import build_pdf_html  # noqa: E402
+from backend.render.themes import list_themes  # noqa: E402
 
 OUT_DIR = ROOT / "frontend" / "public" / "landing" / "themes"
 

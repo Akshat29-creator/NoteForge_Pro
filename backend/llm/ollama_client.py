@@ -130,7 +130,7 @@ class OllamaClient:
             raise OllamaError(
                 "model_missing",
                 f"Model '{model}' is not installed in Ollama.",
-                hint=f"Pull it locally using Ollama, then retry.",
+                hint="Pull it locally using Ollama, then retry.",
                 command=f"ollama pull {model}",
                 status_code=404,
             )

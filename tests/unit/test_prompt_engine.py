@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-from pathlib import Path
 
-from backend.prompt_engine.composer import PromptComposer, SHORT_HARD_RULES_REMINDER
+from backend.prompt_engine.composer import SHORT_HARD_RULES_REMINDER, PromptComposer
 from backend.prompt_engine.examples import list_gold_examples, select_nearest_example
 from backend.prompt_engine.language import build_style_block, detect_language_and_script, resolve_output_language
 from backend.prompt_engine.pipeline import run_staged_pipeline
@@ -172,6 +171,7 @@ def test_staged_7_step_pipeline_mocked():
 
 def test_gold_examples_feedback_and_eval_gating():
     from sqlalchemy import text
+
     from backend.db.engine import user_scoped_session
     from backend.db.uuids import uuid7
     from tests.conftest import run_async, temp_pg_user_repo

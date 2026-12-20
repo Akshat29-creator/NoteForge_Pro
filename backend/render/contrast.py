@@ -63,12 +63,12 @@ def auto_fix_contrast(fg_hex: str, bg_hex: str, min_ratio: float = 4.5) -> dict[
     bg_lum = relative_luminance(bg_hex)
     darken = bg_lum > 0.35  # Light bg -> darken fg; Dark bg -> lighten fg
     r, g, b = hex_to_rgb(fg_hex)
-    h, l, s = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
+    h, lum, s = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
     best = fg_hex
     best_ratio = ratio
     for _ in range(40):
-        l = max(0.0, l - 0.025) if darken else min(1.0, l + 0.025)
-        nr, ng, nb = colorsys.hls_to_rgb(h, l, s)
+        lum = max(0.0, lum - 0.025) if darken else min(1.0, lum + 0.025)
+        nr, ng, nb = colorsys.hls_to_rgb(h, lum, s)
         cand = rgb_to_hex(int(round(nr * 255)), int(round(ng * 255)), int(round(nb * 255)))
         cr = contrast_ratio(cand, bg_hex)
         if cr > best_ratio:

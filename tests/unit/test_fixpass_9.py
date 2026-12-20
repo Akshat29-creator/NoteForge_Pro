@@ -19,7 +19,6 @@ import re
 import secrets
 from pathlib import Path
 
-import httpx
 from PIL import Image
 
 from backend.api import pg_studio_routes
@@ -30,7 +29,8 @@ from backend.pdf.exporter import render_html_to_pdf
 from backend.pdf.lint import lint_pdf
 from backend.render import thumbs as thumbs_mod
 from backend.render.pdf_html import build_pdf_html
-from tests.conftest import get_test_base_url as api_base_url, run_async, signup_http_user, temp_pg_user_repo
+from tests.conftest import get_test_base_url as api_base_url
+from tests.conftest import run_async, signup_http_user, temp_pg_user_repo
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FRONTEND_SRC = ROOT / "frontend" / "src"

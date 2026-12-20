@@ -14,7 +14,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.admin.pg_auth_routes import get_pg_admin_context, router as pg_admin_auth_router
+from backend.admin.pg_auth_routes import get_pg_admin_context
+from backend.admin.pg_auth_routes import router as pg_admin_auth_router
 from backend.admin.pg_console_routes import router as pg_admin_console_router
 from backend.api.health_routes import router as health_router
 from backend.api.pg_slice_routes import router as pg_slice_router
@@ -108,7 +109,9 @@ async def health() -> dict[str, str]:
 async def public_site_content() -> dict:
     """Public landing/about content from config/site.yaml, content/landing.yaml, and real evals/benchmarks."""
     import json as _json
+
     import yaml as _yaml
+
     from backend.render.themes import list_themes
 
     site_cfg = _yaml.safe_load((ROOT_DIR / "config" / "site.yaml").read_text(encoding="utf-8"))

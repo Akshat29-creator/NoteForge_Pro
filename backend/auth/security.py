@@ -21,7 +21,6 @@ _ARGON2_HASHER = None
 _HASH_ALGO = "none"
 try:
     from argon2 import PasswordHasher, Type
-    from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
     _ARGON2_HASHER = PasswordHasher(
         time_cost=2,

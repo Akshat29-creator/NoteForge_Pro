@@ -17,12 +17,10 @@ import asyncio
 import io
 from pathlib import Path
 
-import numpy as np
 from PIL import Image, ImageDraw
 
 from backend.advisor.estimator import estimate_lengths
 from backend.advisor.metrics import compute_content_metrics
-from backend.prompt_engine.auto_mode import resolve_auto_prompt_id
 from backend.images.pipeline_orchestrator import (
     DROP_ORDER,
     drop_one_optional_layer,
@@ -38,14 +36,15 @@ from backend.images.prompt_builder import (
     cache_key_for_candidate,
     compute_generation_size,
 )
-from backend.images.quality_checks import run_deterministic_checks, select_best_candidate
+from backend.images.quality_checks import run_deterministic_checks
 from backend.kb.cs_facts import check_kb_contradictions, load_cs_facts, retrieve_cs_facts
 from backend.pdf.exporter import render_html_to_pdf
 from backend.pdf.lint import extract_toc_page_numbers, lint_pdf
+from backend.prompt_engine.auto_mode import resolve_auto_prompt_id
 from backend.render.pdf_html import build_pdf_html
 from backend.render.theme_css import cover_svg_motif
 from backend.render.themes import get_theme
-from backend.verify.checks import check_formula_symbols, check_provenance
+from backend.verify.checks import check_provenance
 from backend.verify.math_and_consistency import (
     check_numeric_consistency,
     clean_meta_phrases_and_group_assumptions,
@@ -238,9 +237,9 @@ def test_anchor_placement_after_first_paragraph_and_never_last() -> None:
     assert rep[0]["placed"] is True
     assert rep[1]["placed"] is False
     lines = placed.splitlines()
-    p1_idx = next(i for i, l in enumerate(lines) if "First explanation paragraph" in l)
-    img_idx = next(i for i, l in enumerate(lines) if "car.png" in l)
-    p2_idx = next(i for i, l in enumerate(lines) if "Second paragraph" in l)
+    p1_idx = next(i for i, ln in enumerate(lines) if "First explanation paragraph" in ln)
+    img_idx = next(i for i, ln in enumerate(lines) if "car.png" in ln)
+    p2_idx = next(i for i, ln in enumerate(lines) if "Second paragraph" in ln)
     assert p1_idx < img_idx < p2_idx
     assert "bad.png" not in placed
 

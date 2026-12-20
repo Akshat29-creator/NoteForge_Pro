@@ -53,7 +53,7 @@ jobs:
       - name: License check (flag AGPL/GPL)
         run: |
           pip-licenses --format=markdown --output-file=/tmp/licenses.md
-          echo "=== Flagged copyleft packages (review pymupdf AGPL-3.0) ==="
+          echo "=== Flagged copyleft packages (AGPL-free Python PDF/EPUB; psycopg is LGPL-3.0-only) ==="
           grep -iE "AGPL|GPL" /tmp/licenses.md || echo "None"
 
   frontend-build-audit:
@@ -106,7 +106,7 @@ jobs:
           load: true
           tags: noteforge-pro:ci
       - name: Trivy image vulnerability scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: noteforge-pro:ci
           severity: CRITICAL,HIGH
