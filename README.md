@@ -15,6 +15,7 @@
   <img alt="Docker Compose" src="https://img.shields.io/badge/docker-compose-2B3A67?style=flat-square&logo=docker&logoColor=white">
   <img alt="PostgreSQL 17" src="https://img.shields.io/badge/postgresql-17%20%2B%20pgvector-2B3A67?style=flat-square&logo=postgresql&logoColor=white">
   <img alt="Ollama local runtime" src="https://img.shields.io/badge/ollama-local-2B3A67?style=flat-square&logo=ollama&logoColor=white">
+  <a href="https://github.com/Akshat29-creator/NoteForge_Pro/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/Akshat29-creator/NoteForge_Pro/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Runs locally" src="https://img.shields.io/badge/privacy-runs%20locally-3E6B5A?style=flat-square&logo=letsencrypt&logoColor=white">
 </p>
 
@@ -428,10 +429,10 @@ Latest verified post-cleanup run: **`1` integration test passed** and **`106` un
 - [x] Permissive Python PDF/EPUB stack (`pypdf`, `pypdfium2`, `pdfminer.six`, stdlib `zipfile`)
 - [x] Keep-admin `reset_all.py` with mandatory `pg_dump` + MinIO manifest backups
 - [x] Isolated `test-runner` Compose profile with live-DB abort guard
+- [x] GitHub Actions CI green on `main` (Ruff, Mypy, offline unit tests + Chromium, mock evals, frontend builds, Hadolint, Gitleaks, Trivy, SBOM)
 - [ ] Expand live Ollama A/B evaluations from 1 case to all 24 golden cases
 - [ ] Capture Admin Console `Admins`, `Logs`, `Models`, and `Queue` demo screenshots after fixing route nav selectors
 - [ ] Optional `faster-whisper` local lecture transcription integration (currently disabled stub)
-- [ ] Optional CI badge once GitHub Actions runs on `main`
 
 ---
 
