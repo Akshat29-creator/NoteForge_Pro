@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -219,9 +220,17 @@ def export_and_validate() -> None:
                 if not res["ok"]:
                     failures.append(f"{item['name']}: {res['error']}")
                 else:
+                    svg = res["svg"]
+                    vm = re.search(r'viewBox="([^"]+)"', svg)
+                    if vm:
+                        parts = vm.group(1).split()
+                        if len(parts) == 4:
+                            vx, vy, vw, vh = parts
+                            bg = f'<rect x="{vx}" y="{vy}" width="{vw}" height="{vh}" rx="12" fill="#FBF9F4"/>'
+                            svg = re.sub(r"(<svg\b[^>]*>)", rf"\1{bg}", svg, count=1)
                     out_svg = DIAG_DIR / f"{item['name']}.svg"
-                    out_svg.write_text(res["svg"] + "\n", encoding="utf-8")
-                    print(f"OK {out_svg.relative_to(ROOT)} ({len(res['svg'])} bytes)")
+                    out_svg.write_text(svg + "\n", encoding="utf-8")
+                    print(f"OK {out_svg.relative_to(ROOT)} ({len(svg)} bytes)")
         finally:
             browser.close()
 
