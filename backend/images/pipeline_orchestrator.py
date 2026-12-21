@@ -39,9 +39,13 @@ def lookup_cached_png(cache_dir: Path, cache_key: str) -> bytes | None:
     return None
 
 
-def store_cached_png(cache_dir: Path, cache_key: str, png_bytes: bytes) -> Path:
+def store_cached_png(cache_dir: Path, cache_key: str, png_bytes: bytes, *, metadata: dict[str, Any] | None = None) -> Path:
     cache_dir.mkdir(parents=True, exist_ok=True)
     p = cache_dir / f"{cache_key}.png"
+    if metadata:
+        from backend.visuals.metadata import embed_png_metadata
+
+        png_bytes = embed_png_metadata(png_bytes, metadata)
     p.write_bytes(png_bytes)
     return p
 
