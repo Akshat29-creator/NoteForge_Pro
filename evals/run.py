@@ -190,17 +190,29 @@ def score_case(
 
 
 def compute_retrieval_hit_at_k(case: dict[str, Any], k: int = 3) -> float:
-    """Measure hybrid retrieval hit@k on a golden case's chunks (falls back gracefully)."""
+    """Measure hybrid retrieval hit@k using structure-aware atomic chunks (tables/code/math intact)."""
     queries = case.get("retrieval_queries") or []
     if not queries:
         return 1.0
     from backend.retrieval.rrf import lexical_score_chunks, reciprocal_rank_fusion
+    from backend.summarizer.segmenter import segment_source_structured
+
     text = case["source_text"]
-    # Split source into small overlapping sentence/line chunks for retrieval eval
-    raw_lines = [ln.strip() for ln in re.split(r"\n+|(?<=[.!?])\s+", text) if len(ln.strip()) >= 10]
-    if not raw_lines:
+    # Keep tables, fenced code blocks, and math atomic; split long prose softly
+    segs = segment_source_structured(text, source_id=case.get("id", "src"), source_name=case.get("title", "source"), max_segment_chars=600)
+    chunks: list[dict[str, Any]] = []
+    cid = 1
+    for seg in segs:
+        if any(bk in seg["block_kinds"] for bk in ("table", "code", "math")) or len(seg["text"]) <= 360:
+            chunks.append({"id": f"c{cid}", "text": f"{seg['heading']}\n{seg['text']}"})
+            cid += 1
+        else:
+            for ln in re.split(r"\n+|(?<=[.!?])\s+", seg["text"]):
+                if len(ln.strip()) >= 10:
+                    chunks.append({"id": f"c{cid}", "text": f"{seg['heading']}: {ln.strip()}"})
+                    cid += 1
+    if not chunks:
         return 1.0
-    chunks = [{"id": f"c{i+1}", "text": ln} for i, ln in enumerate(raw_lines)]
     hits = 0
     for q in queries:
         lex_ranked = lexical_score_chunks(q["query"], chunks)
