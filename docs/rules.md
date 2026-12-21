@@ -22,6 +22,13 @@ The unified Rules Engine (`backend/rules/`) runs deterministically at **`VALIDAT
 | Layout | `L1`–`L10` | `config/rules/layout.yaml` | Blank pages (`>35%`), orphan headings, split blocks, content box overflow, figure+caption pairing, TOC page accuracy, embedded fonts, bookmarks/links, WCAG AA contrast, **min 8 pt font (`L10`)** |
 | Images | `I1`–`I8` | `config/rules/images.yaml` | Forbidden sections, image budget, Mermaid ≤12 nodes / label cap, size class ≤32%, QC pass, **≥150 DPI at placement**, alt text & caption ≠ title, section anchor |
 
+## Speed Preset Rule & Check Matrix
+| Preset | Pipeline Stages | Deterministic Rules (`C1–T1`, `L1–L10`, `I1–I8`) | LLM Critique & Repair | Thinking (`think=true`) |
+| --- | --- | --- | --- | --- |
+| `fast` | `extract`, `plan`, `write`, `validate`, `assemble` | Validate runs free deterministic checks (`C`, `S`, `Y`, `M`, `T`); PDF Lint runs on export | Off (`critique_mode: none`, `max_repair_rounds: 0`) | Off |
+| `balanced` | Adds `critique` + `repair` | Full deterministic validation + post-render lint (`L1–L10`, `I1–I8`) | Runs on warning/error (`critique_mode: on_warning`, up to `2` rounds) | Off |
+| `thorough` | All stages + deep think | Full deterministic validation + post-render lint + optional vision QC | Always runs (`critique_mode: always`, up to `2` rounds) | On for `plan` & `critique` |
+
 ## API Endpoints
 - `GET /api/rules/catalog` — list all rules with effective severities.
 - `POST /api/rules/evaluate` — evaluate Markdown and return `QualityReport`.

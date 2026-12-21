@@ -168,6 +168,8 @@ export interface LintWarning {
 export interface LintResult {
   passed: boolean
   page_count: number
+  target_min?: number | null
+  target_max?: number | null
   checks: Record<string, boolean>
   warnings: LintWarning[]
   fonts_count?: number

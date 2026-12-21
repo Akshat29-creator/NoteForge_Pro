@@ -22,7 +22,8 @@ python scripts/make_rating_sheet.py --ingest rated.csv --key evals/rating_sheets
 - **Resource & timing metrics:** `latency_total_s`, `stage_timings` (per-stage latency), `tokens_per_sec`, and `peak_vram_mib`.
 - **Weak-evidence LLM judge:** `pairwise_judge_swapped()` in `evals/harness.py` runs both AB and BA orders with the local `qwen3.5:9b` model to detect position bias. Its output is explicitly marked weak evidence and never overrides deterministic hard metrics.
 
-## 40-Case Golden Progression (`evals/results/phase6_after.md`)
+## 40-Case Golden Mock Progression — Synthetic, Pipeline Checks Only (`evals/results/phase6_after.md`)
+> **Note:** Mock runs use `mock_generate_for_case()` and are **synthetic, pipeline checks only** — they do not measure LLM prose quality. Judge quality only from live `qwen3.5:9b` runs below.
 | Run ID | Prompt | Model | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 | Rules/p | C3 OK | Comp | Quiz OK |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `mock_20261221_041149` | `v2.6.0-p6-evals` | `qwen3.5:9b (mock)` | 40 | 1.00 | 1.00 | 1.00 | 0.52 | 0.70 | 1.00 | 2.73 | 1.00 | 3.94 | 1.00 |

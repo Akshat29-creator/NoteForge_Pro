@@ -1,0 +1,252 @@
+{
+  "baseline_md": "## Intuition\nBinary search efficiently locates a target in a sorted collection by repeatedly dividing the search space in half, much like narrowing down a specific floor in a skyscraper by checking if you are above or below it after each elevator stop.\n\n## When To Use It\n*   If the problem says the array is **sorted**, think binary search.\n*   If the problem involves finding a boundary where a condition (boolean predicate) flips from `False` to `True` exactly once, think binary search.\n\n## Algorithm\n1.  Initialize two pointers: `lo` at the start (`0`) and `hi` at the end (`len(nums) - 1`).\n2.  While `lo` is less than or equal to `hi`:\n    *   Calculate the middle index `mid` using `lo + (hi - lo) // 2` to prevent potential integer overflow in other languages.\n    *   If the element at `nums[mid]` equals the target, return `mid`.\n    *   If `nums[mid]` is less than the target, the target must be in the right half; set `lo = mid + 1`.\n    *   If `nums[mid]` is greater than the target, the target must be in the left half; set `hi = mid - 1`.\n3.  If the loop finishes without finding the target, return `-1`.\n\n```python\ndef binary_search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = lo + (hi - lo) // 2\n        if nums[mid] == target:\n            return mid\n        elif nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\n# Example usage\nprint(binary_search([1, 3, 5, 7, 9], 7)) \n```\n\n## Dry Run\n**Example:** `nums = [1, 3, 5, 7, 9]`, `target = 7`\n\n| Step | lo | hi | mid | nums[mid] | Action |\n| :--- | :--- | :--- | :--- | :--- | :--- |\n| 1 | 0 | 4 | 2 | 5 | `5 < 7`, move right (`lo = 3`) |\n| 2 | 3 | 4 | 3 | 7 | **Found match**, return 3 |\n\n## Complexity\n| Case | Time | Space |\n| :--- | :--- | :--- |\n| Best | O(1) | O(1) |\n| Average | O(log n) | O(1) |\n| Worst | O(log n) | O(1) |\n\nWhere **n** is the number of elements in the array.\n\n## Edge Cases and Common Mistakes\n*   **Empty array:** The loop condition `lo <= hi` immediately fails (since `hi = -1`), correctly returning `-1`.\n*   **Single element:** If `lo == hi`, `mid` equals that index; if it matches, return index, else pointers cross and loop ends.\n*   **Off-by-one error:** Using `lo < hi` instead of `lo <= hi` might cause the middle element to be skipped in the final step if the target is at the very end of a valid range.\n*   **Overflow:** Always use `lo + (hi - lo) // 2` instead of `(lo + hi) // 2` for languages with fixed-size integers (like C++ or Java), though Python handles large integers automatically.\n\n## Variations and Related Patterns\n*   **Find First/Last Position:** Modifies the loop to continue searching in the same half after finding a match to find boundaries.\n*   **Search Insert Position:** Treats \"not found\" as the index where the target should be inserted (between `hi` and `lo + 1`).\n*   **Binary Search on Answer:** Used when the answer space is sorted (e.g., minimizing maximum value, finding a threshold).\n\n## Practice\n**Easy**\n*   Search Insert Position\n**Medium**\n*   Find First and Last Position of Element in Array\n**Hard**\n*   Split Array Largest Sum\n*   Kth Smallest Element in a Sorted Matrix\n\n::: exam-alert Binary search is frequently tested on sorted array problems, specifically those involving finding boundaries or optimizing a monotonic function. :::\n\n::: remember Binary search requires a sorted array and reduces the problem size by half in every iteration, making it O(log n). :::",
+  "staged_md": "# Binary Search on Sorted Arrays\n\n> **TL;DR:** Binary search efficiently finds targets in sorted arrays by halving the interval using pointers lo, hi, and mid until the element is found or the range is empty.\n\n## Prerequisites and When To Use\nBinary search finds a target value inside a sorted array by halving the search interval each step.\nIt applies when the array is sorted or when a monotonic boolean predicate flips once across a range.\n\n## The Mechanism and Steps\nInitialize two pointers: `lo` at index 0 and `hi` at the last index of the array. [diagram: visualize search range narrowing]\nMaintain these boundaries to define the current search range. Compute the middle index using `mid = lo + (hi - lo) // 2`. This formula prevents integer overflow on large inputs by avoiding `lo + hi`. Check the element at `nums[mid]` against the target value. If `nums[mid]` equals the target, return the index immediately. Otherwise, compare `nums[mid]` with the target to decide the next step. If `nums[mid]` is less than the target, move the left pointer forward: `lo = mid + 1`. Else, if `nums[mid]` is greater, move the right pointer backward: `hi = mid - 1`.\n```mermaid\nflowchart LR\n    A[Start] --> B{Set lo, hi}\n    B --> C{Compute mid}\n    C --> D{nums[mid] == target?}\n    D -- Yes --> E[Return mid]\n    D -- No --> F{nums[mid] < target?}\n    F -- Yes --> G[lo = mid + 1]\n    F -- No --> H[hi = mid - 1]\n```\n\n::: tip\nThe loop repeats until `lo` exceeds `hi`, indicating the element is absent.\n:::\n\n## Implementation and Dry Run\n```python\ndef binary_search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = lo + (hi - lo) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\nprint(binary_search([1, 3, 5, 7, 9], 7))\n```\n\nThe function returns index `3` for input `[1, 3, 5, 7, 9]` and target `7`.\n\n| Step | lo | hi | mid | nums[mid] | Action |\n|---|---|---|---|---|---|\n| 0 | 0 | 4 | 2 | 5 | $5 < 7$, set `lo = 3` |\n| 1 | 3 | 4 | 3 | 7 | $7 == 7$, return `3` |\n\nThe trace starts with `lo = 0`, `hi = 4`.\n\n## Complexity, Edge Cases, and Practice\n\n| Case | Time | Space |\n|---|---|---|\n| Best | O(1) | O(1) |\n| Average | O(log n) | O(1) |\n| Worst | O(log n) | O(1) |\n\nHere n = number of elements.\n\n- Empty array returns -1 because the loop condition fails immediately.\n- Single element array checks index 0 correctly when `lo` equals `hi`.\n- Off-by-one error occurs if the loop uses `<` instead of `<=` for termination.\n\n- Search Insert Position (Easy) tests boundary insertion points.\n- Find First and Last Position (Medium) requires handling multiple matches.\n- Split Array Largest Sum (Hard) applies binary search on answer values.\n\n::: exam-alert\nMaster off-by-one logic to avoid infinite loops or missed targets.\n:::\n\n::: remember\nAlways use `<=` in the loop condition and handle empty inputs.\n:::\n",
+  "baseline_metrics": {
+    "format_valid": 1.0,
+    "required_section_coverage": 0.75,
+    "mermaid_render_rate": 1.0,
+    "diagram_render_success": 1.0,
+    "katex_valid": 1.0,
+    "code_verify_pass_rate": 1.0,
+    "fact_coverage": 1.0,
+    "groundedness": 0.857,
+    "faithfulness": 0.857,
+    "numeric_consistency": 1.0,
+    "redundancy": 0.0,
+    "compression_ratio": 4.142,
+    "rule_violations_per_page": 2.0,
+    "layout_lint_score": null,
+    "image_acceptance_rate": null,
+    "quiz_validity": null,
+    "filler_per_100w": 0.156,
+    "avg_sentence_len": 17.7,
+    "terminology_consistency": 1.0,
+    "repair_rounds": 0,
+    "latency_total_s": 29.049,
+    "stage_timings": {
+      "total": 29.049
+    },
+    "peak_vram_mib": null,
+    "validation_errors": [],
+    "validation_warnings": [
+      "banned_phrase",
+      "missing_required_sections",
+      "long_sentence"
+    ]
+  },
+  "staged_metrics": {
+    "format_valid": 1.0,
+    "required_section_coverage": 0.25,
+    "mermaid_render_rate": 1.0,
+    "diagram_render_success": 1.0,
+    "katex_valid": 1.0,
+    "code_verify_pass_rate": 1.0,
+    "fact_coverage": 1.0,
+    "groundedness": 0.824,
+    "faithfulness": 0.765,
+    "numeric_consistency": 1.0,
+    "redundancy": 0.0,
+    "compression_ratio": 2.226,
+    "rule_violations_per_page": 2.0,
+    "layout_lint_score": null,
+    "image_acceptance_rate": null,
+    "quiz_validity": null,
+    "filler_per_100w": 0.0,
+    "avg_sentence_len": 12.64,
+    "terminology_consistency": 1.0,
+    "repair_rounds": 1,
+    "latency_total_s": 58.143,
+    "stage_timings": {
+      "extract": 19.247,
+      "plan": 8.65,
+      "write": 20.728,
+      "validate": 0.024,
+      "critique": 1.474,
+      "repair": 4.397,
+      "assemble": 3.495,
+      "total": 58.143
+    },
+    "peak_vram_mib": null,
+    "validation_errors": [],
+    "validation_warnings": [
+      "missing_required_sections"
+    ]
+  },
+  "baseline_banned": [
+    "very"
+  ],
+  "staged_banned": [],
+  "gate": {
+    "passed": false,
+    "regressions": [
+      "required_section_coverage: 0.75 -> 0.25 (-0.5)",
+      "groundedness: 0.857 -> 0.824 (-0.033)",
+      "faithfulness: 0.857 -> 0.765 (-0.092)"
+    ],
+    "deltas": {
+      "format_valid": 0.0,
+      "required_section_coverage": -0.5,
+      "mermaid_render_rate": 0.0,
+      "katex_valid": 0.0,
+      "code_verify_pass_rate": 0.0,
+      "fact_coverage": 0.0,
+      "groundedness": -0.033,
+      "terminology_consistency": 0.0,
+      "faithfulness": -0.092,
+      "numeric_consistency": 0.0,
+      "redundancy": 0.0,
+      "filler_per_100w": -0.156,
+      "rule_violations_per_page": 0.0
+    }
+  },
+  "facts": [
+    {
+      "id": "f1",
+      "kind": "definition",
+      "text": "Binary search finds a target value inside a sorted array by halving the search interval each step.",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f2",
+      "kind": "definition",
+      "text": "It applies when the array is sorted or when a monotonic boolean predicate flips once across a range.",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f3",
+      "kind": "step",
+      "text": "Maintain pointers lo = 0 and hi = len(nums) - 1.",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f4",
+      "kind": "step",
+      "text": "Compute mid = lo + (hi - lo) // 2 to avoid integer overflow.",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f5",
+      "kind": "step",
+      "text": "If nums[mid] == target, return mid.",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f6",
+      "kind": "step",
+      "text": "If nums[mid] < target, set lo = mid + 1.",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f7",
+      "kind": "step",
+      "text": "Else set hi = mid - 1.",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f8",
+      "kind": "code",
+      "text": "def binary_search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = lo + (hi - lo) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\nprint(binary_search([1, 3, 5, 7, 9], 7))",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f9",
+      "kind": "example",
+      "text": "Expected output: 3",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f10",
+      "kind": "complexity",
+      "text": "Best O(1), Average O(log n), Worst O(log n), Space O(1), where n is the number of elements.",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f11",
+      "kind": "example",
+      "text": "Edge cases: empty array returns -1; single element array checks index 0; off-by-one loop condition must use <=",
+      "source_chunk": "c1",
+      "importance": 2
+    },
+    {
+      "id": "f12",
+      "kind": "example",
+      "text": "Practice problems: Search Insert Position (Easy), Find First and Last Position (Medium), Split Array Largest Sum (Hard).",
+      "source_chunk": "c1",
+      "importance": 2
+    }
+  ],
+  "outline": [
+    {
+      "id": "s1",
+      "title": "Prerequisites and When To Use",
+      "goal": "Explain the core definition and specific conditions required for binary search.",
+      "fact_ids": [
+        "f1",
+        "f2"
+      ],
+      "elements": [
+        "callout"
+      ],
+      "est_words": 85,
+      "ai_added": false
+    },
+    {
+      "id": "s2",
+      "title": "The Mechanism and Steps",
+      "goal": "Detail the pointer initialization, mid calculation, and loop logic.",
+      "fact_ids": [
+        "f3",
+        "f4",
+        "f5",
+        "f6",
+        "f7"
+      ],
+      "elements": [
+        "diagram",
+        "formula"
+      ],
+      "est_words": 180,
+      "ai_added": false
+    },
+    {
+      "id": "s3",
+      "title": "Implementation and Dry Run",
+      "goal": "Provide Python code and trace the execution on a small example.",
+      "fact_ids": [
+        "f8",
+        "f9"
+      ],
+      "elements": [
+        "code",
+        "table"
+      ],
+      "est_words": 160,
+      "ai_added": false
+    },
+    {
+      "id": "s4",
+      "title": "Complexity, Edge Cases, and Practice",
+      "goal": "Analyze time/space complexity, list common pitfalls, and suggest problems.",
+      "fact_ids": [
+        "f10",
+        "f11",
+        "f12"
+      ],
+      "elements": [
+        "table"
+      ],
+      "est_words": 95,
+      "ai_added": false
+    }
+  ]
+}

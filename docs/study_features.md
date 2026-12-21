@@ -32,6 +32,26 @@ All Phase 5 study capabilities live in `backend/study/` as pure, deterministic, 
 - `fact_check_user_notes()` is strictly read-only (`rewritten=False`); it never mutates user-authored text.
 - `merge_new_material()` checks every `locked_blocks` string verbatim after rebuilding Markdown and raises `AssertionError` if any locked block is altered.
 
-## 4. Integration Status
+## 4. Integration Status (Live in UI vs Not Yet Available)
 
-Backend modules are implemented and unit-tested (`tests/unit/test_study_p5.py`). Dedicated React UI panels and FastAPI endpoints for flashcards/SM-2 review, merge-diff review, compare view, learning path, and PPTX download are pending follow-up wiring (keeping `feature/quality-upgrade` focused and safe).
+### Reachable in the Running Studio App (`DocumentPanel` → `Study` tab & `Export` menu)
+- **Quality Report (`Quality` tab):** `GET /api/rules/catalog`, `POST /api/rules/evaluate`, `PUT /api/rules/overrides`, `POST /api/rules/finding-action` (Accept/Ignore, auto-fix safe issues).
+- **Study Pack (`Study` → `Study Pack`):** `POST/GET /api/study/{project_id}/pack`.
+- **Practice Quiz & Weak-Topic Revision (`Study` → `Practice`):** `POST /api/study/{project_id}/quiz/submit`, `GET /api/study/{project_id}/quiz/attempts`.
+- **SM-2 Spaced Repetition & Anki CSV (`Study` → `SM-2`):** `GET /api/study/flashcards/due`, `POST /api/study/flashcards/{card_id}/review`, `GET /api/study/flashcards/export/anki.csv`.
+- **Update-My-Notes Merge (`Study` → `Merge`):** `POST /api/study/{project_id}/merge` (locked-block preservation + section diff).
+- **Fact-Check My Notes (`Study` → `Fact-Check`):** `POST /api/study/{project_id}/fact-check` (`rewritten=False`).
+- **Compare & Batch (`Study` → `Compare & Batch`):** `POST /api/study/compare`, `POST /api/study/batch`.
+- **Style Presets (`Study` → `Presets`):** `GET/POST/DELETE /api/study/presets`.
+- **PPTX Slide Export (`Export PDF` dropdown → `Slides (.pptx)`):** `GET /api/projects/{project_id}/export/pptx`.
+- **Figures Panel Controls (`Figures` tab):** `GET /api/images/ledger/{project_id}` (`{"slots": [...]}`), `POST /api/images/slot/{slot_id}/action`, `POST /api/images/slot/{slot_id}/replace`.
+
+All new PostgreSQL tables (`study_packs`, `flashcards`, `quiz_attempts`, `style_presets`) carry `FORCE ROW LEVEL SECURITY` (`migrations/versions/0004_study_features.py`) and are tested for cross-tenant IDOR isolation (`tests/integration/test_phase7_study_idor.py`).
+
+### Not Yet Available in UI
+- **Cross-Doc Q&A UI view:** backend API `POST /api/study/qa` exists, dedicated UI panel not yet built.
+- **Learning Path UI view:** backend API `POST /api/study/learning-path` exists, dedicated UI panel not yet built.
+- **P3l (handwriting OCR human-correction UI):** deferred (requires interactive bounding-box crop review in React).
+- **P3m (local TTS audio summary):** deferred (requires local neural TTS runtime outside scope).
+- **`.apkg` binary Anki export:** replaced by Anki-importable CSV (`export_anki_csv`).
+- **`faster-whisper` audio transcription & URL fetcher:** disabled by default.

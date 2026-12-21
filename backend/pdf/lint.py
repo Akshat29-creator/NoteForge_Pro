@@ -339,6 +339,8 @@ def lint_pdf(
     return {
         "passed": all(checks.values()),
         "page_count": page_count,
+        "target_min": target_min,
+        "target_max": target_max,
         "checks": checks,
         "warnings": warnings,
         "fonts_count": fonts_total,

@@ -21,7 +21,7 @@ from typing import Any
 
 import httpx
 import psutil
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -544,6 +544,22 @@ async def pg_export_format(project_id: str, fmt: str, ctx: dict[str, Any] = Depe
         return Response(generate_anki_csv(md, proj["title"], proj.get("tags")), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": content_disposition_header("attachment", f"{base} - Flashcards.csv")})
     if fmt == "json":
         return Response(json.dumps(b, indent=2, default=str), media_type="application/json", headers={"Content-Disposition": content_disposition_header("attachment", f"{base}.json")})
+    if fmt == "pptx":
+        from backend.study import export_slides_pptx
+        from backend.summarizer.facts import cluster_and_dedupe_facts, extract_facts_from_segments
+        from backend.summarizer.segmenter import segment_source_structured
+
+        segs = segment_source_structured(md, source_id=project_id, source_name=proj["title"])
+        facts = cluster_and_dedupe_facts(extract_facts_from_segments(segs))
+        with tempfile.TemporaryDirectory(prefix="nf_pptx_") as td:
+            out_p = Path(td) / "deck.pptx"
+            await asyncio.to_thread(export_slides_pptx, proj["title"], facts, out_p)
+            data = out_p.read_bytes()
+        return Response(
+            data,
+            media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            headers={"Content-Disposition": content_disposition_header("attachment", f"{base}.pptx")},
+        )
     if fmt == "png":
         built = build_pdf_html(markdown_text=md, title=proj["title"], theme_id=proj["theme"] or "parchment")
         with tempfile.TemporaryDirectory(prefix="nf_png_") as td:
@@ -703,12 +719,146 @@ async def pg_images_status(ctx: dict[str, Any] = Depends(require_pg_user)) -> di
 
 
 @router.get("/images/ledger/{project_id}")
-async def pg_images_ledger(project_id: str, ctx: dict[str, Any] = Depends(require_pg_user)) -> list[dict[str, Any]]:
+async def pg_images_ledger(project_id: str, ctx: dict[str, Any] = Depends(require_pg_user)) -> dict[str, Any]:
     if await _repo(ctx).get_project(project_id) is None:
         raise HTTPException(status_code=404, detail="Project not found")
     async with user_scoped_session(pg_runtime.require_sf(), ctx["user"]["id"]) as session:
-        rows = (await session.execute(text("SELECT id, slot_id, section_title, purpose, concept, decision, locked, size_pct, caption FROM figures WHERE project_id = :pid ORDER BY created_at ASC"), {"pid": uuid.UUID(project_id)})).mappings().all()
-    return [{**dict(r), "id": str(r["id"])} for r in rows]
+        rows = (
+            await session.execute(
+                text(
+                    "SELECT id, slot_id, section_title, purpose, concept, prompt, style_lock, checkpoint, "
+                    "workflow_hash, seed, candidate_idx, checks, vision, decision, locked, size_pct, caption "
+                    "FROM figures WHERE project_id = :pid ORDER BY created_at ASC"
+                ),
+                {"pid": uuid.UUID(project_id)},
+            )
+        ).mappings().all()
+    by_slot: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        sid = str(r["slot_id"])
+        if sid not in by_slot:
+            by_slot[sid] = {
+                "slot_id": sid,
+                "section_title": r["section_title"],
+                "purpose": r["purpose"],
+                "concept": r["concept"],
+                "prompt": r["prompt"],
+                "style_lock": r["style_lock"],
+                "checkpoint": r["checkpoint"],
+                "workflow_hash": r["workflow_hash"],
+                "aspect_ratio": "3:2",
+                "size_pct": int(r["size_pct"] or 60),
+                "align": "center",
+                "caption": r["caption"] or "",
+                "locked": bool(r["locked"]),
+                "decision": r["decision"],
+                "selected_candidate_id": str(r["id"]) if r["decision"] in {"selected", "accepted"} else None,
+                "selected_filename": "",
+                "candidates": [],
+            }
+        slot_obj = by_slot[sid]
+        slot_obj["candidates"].append({
+            "id": str(r["id"]),
+            "slot_id": sid,
+            "candidate_idx": int(r["candidate_idx"] or 0),
+            "filename": "",
+            "seed": int(r["seed"] or 0),
+            "checkpoint": r["checkpoint"],
+            "workflow_hash": r["workflow_hash"],
+            "cache_key": "",
+            "decision": r["decision"],
+            "checks": dict(r["checks"] or {}),
+            "vision": dict(r["vision"] or {}),
+        })
+        if r["decision"] in {"selected", "accepted"}:
+            slot_obj["selected_candidate_id"] = str(r["id"])
+            slot_obj["decision"] = r["decision"]
+    return {"slots": list(by_slot.values())}
+
+
+@router.post("/images/slot/{slot_id}/action")
+async def pg_images_slot_action(slot_id: str, body: dict[str, Any], ctx: dict[str, Any] = Depends(require_pg_user)) -> dict[str, Any]:
+    pid = str(body.get("project_id") or "")
+    action = str(body.get("action") or "").lower()
+    if not pid or await _repo(ctx).get_project(pid) is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if action not in {"accept", "lock", "unlock", "remove", "resize", "move", "swap_tool"}:
+        raise HTTPException(status_code=400, detail=f"Unsupported figure action '{action}'")
+    async with user_scoped_session(pg_runtime.require_sf(), ctx["user"]["id"]) as session:
+        if action == "lock":
+            await session.execute(text("UPDATE figures SET locked = true, updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id})
+        elif action == "unlock":
+            await session.execute(text("UPDATE figures SET locked = false, updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id})
+        elif action == "accept":
+            cand_id = str(body.get("candidate_id") or "")
+            await session.execute(text("UPDATE figures SET decision = 'rejected', updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id})
+            if cand_id:
+                await session.execute(text("UPDATE figures SET decision = 'accepted', updated_at = now() WHERE project_id = :pid AND slot_id = :sid AND id = :cid"), {"pid": uuid.UUID(pid), "sid": slot_id, "cid": uuid.UUID(cand_id)})
+        elif action == "remove":
+            await session.execute(text("UPDATE figures SET decision = 'removed', updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id})
+        elif action == "resize":
+            sz = max(30, min(100, int(body.get("size_pct") or 60)))
+            await session.execute(text("UPDATE figures SET size_pct = :sz, updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id, "sz": sz})
+        elif action == "move":
+            sec = str(body.get("section_title") or "").strip()
+            if sec:
+                await session.execute(text("UPDATE figures SET section_title = :sec, updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id, "sec": sec})
+    return await pg_images_ledger(pid, ctx)
+
+
+@router.post("/images/slot/{slot_id}/replace")
+async def pg_images_slot_replace(
+    slot_id: str,
+    project_id: str = Form(...),
+    file: UploadFile = File(...),
+    ctx: dict[str, Any] = Depends(require_pg_user),
+) -> dict[str, Any]:
+    if await _repo(ctx).get_project(project_id) is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    data = await file.read()
+    if not data or len(data) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Upload an image up to 15 MB.")
+    ctype = (file.content_type or "image/png").lower()
+    if not ctype.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Only image uploads are allowed.")
+    uid = str(ctx["user"]["id"])
+    safe_name = safe_real_filename(file.filename or "figure", ".png")
+    stored = pg_runtime.require_minio().put_user_object(
+        user_id=uid,
+        project_id=project_id,
+        filename=safe_name,
+        content=data,
+        content_type=ctype,
+        prefix="figures",
+    )
+    async with user_scoped_session(pg_runtime.require_sf(), uid) as session:
+        oid = uuid7()
+        await session.execute(
+            text(
+                """INSERT INTO objects (id, user_id, project_id, bucket, object_key, filename, content_type, size_bytes, sha256, kind, original_name)
+                   VALUES (:id, :uid, :pid, :bkt, :ok, :fn, :ct, :sz, :sh, 'figure', :orig)"""
+            ),
+            {
+                "id": oid,
+                "uid": uuid.UUID(uid),
+                "pid": uuid.UUID(project_id),
+                "bkt": stored["bucket"],
+                "ok": stored["object_key"],
+                "fn": safe_name,
+                "ct": ctype,
+                "sz": len(data),
+                "sh": hashlib.sha256(data).hexdigest(),
+                "orig": file.filename or safe_name,
+            },
+        )
+        await session.execute(
+            text(
+                "UPDATE figures SET object_id = :oid, decision = 'accepted', locked = true, updated_at = now() "
+                "WHERE project_id = :pid AND slot_id = :sid"
+            ),
+            {"oid": oid, "pid": uuid.UUID(project_id), "sid": slot_id},
+        )
+    return await pg_images_ledger(project_id, ctx)
 
 
 @router.post("/chat/cancel/{request_id}")

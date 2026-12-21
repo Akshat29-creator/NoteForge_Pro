@@ -102,18 +102,37 @@ def build_print_profile_css(
 """
     elif prof == "grayscale_safe":
         profile_css = """
-/* Grayscale-safe: pure neutral luminance bands + hatched borders for monochrome printers */
-html, body, .nf-cover, .nf-content { filter: grayscale(100%) contrast(1.08); background: #FFFFFF !important; color: #111111 !important; }
+/* Grayscale-safe: pure neutral monochrome CSS (avoids body filter rasterization so PDF text stays vector!) */
+html, body, .nf-cover, .nf-content { background: #FFFFFF !important; color: #111111 !important; }
+.nf-cover { border-top: 28pt solid #111111 !important; border-bottom: 4pt solid #111111 !important; }
+.nf-cover *, .cover-sub, .cover-meta, .cover-author, .cover-brand, .nf-muted { color: #000000 !important; }
+.nf-cover svg { opacity: 0.14 !important; }
+.cover-badge, .nf-cover-pill { background: #FFFFFF !important; color: #000000 !important; border: 1px solid #000000 !important; }
+img { filter: grayscale(100%) contrast(1.08); }
+.nf-doc-title, h1, h2, h3, h4, .nf-sec-num, .nf-section-badge, a { color: #111111 !important; border-color: #333333 !important; }
+.nf-section-badge { background: #E6E6E6 !important; color: #111111 !important; }
 .nf-callout, .nf-tldr, .nf-toc {
   background: #F4F4F4 !important;
+  color: #111111 !important;
   border: 1px solid #2A2A2A !important;
   border-left: 5px solid #1A1A1A !important;
 }
-.nf-chip, .nf-gloss-chip, .nf-bigo {
+.nf-chip, .nf-gloss-chip, .nf-bigo, code {
   background: #EBEBEB !important;
   color: #111111 !important;
-  border: 1px solid #333333 !important;
+  border-color: #555555 !important;
 }
+.nf-code-wrap, pre, pre code {
+  background: #F6F6F6 !important;
+  color: #111111 !important;
+  border-color: #444444 !important;
+}
+.nf-code-wrap *, pre * { color: #111111 !important; }
+.nf-code-hdr, .nf-code-bar {
+  background: #222222 !important;
+  color: #FFFFFF !important;
+}
+.nf-code-hdr *, .nf-code-bar * { color: #FFFFFF !important; }
 table thead th {
   background: #222222 !important;
   color: #FFFFFF !important;

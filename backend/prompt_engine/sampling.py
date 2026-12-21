@@ -68,7 +68,7 @@ def score_tldr_candidate(
     low = s_clean.lower()
     wc = len(s_clean.split())
 
-    length_score = 1.0 if 14 <= wc <= 36 else max(0.0, 1.0 - abs(wc - 24) / 28.0)
+    length_score = 1.0 if 40 <= wc <= 70 else max(0.0, 1.0 - min(abs(wc - 40), abs(wc - 70)) / 35.0)
     title_score = 1.0 if (1 <= len(t_clean.split()) <= 8 and not t_clean.endswith(".")) else 0.3
     banned_hits = sum(1 for bp in banned_phrases if bp.lower() in low)
     banned_score = 1.0 if banned_hits == 0 else max(0.0, 1.0 - 0.5 * banned_hits)

@@ -14,6 +14,7 @@ from typing import Any, Awaitable, Callable
 
 import httpx
 
+from backend.advisor.cost_model import apply_word_budget_to_sections, compute_layout_word_budget
 from backend.prompt_engine.composer import PromptComposer
 from backend.prompt_engine.examples import select_nearest_example
 from backend.prompt_engine.language import load_style_rules, resolve_output_language
@@ -160,6 +161,9 @@ async def run_staged_pipeline(
     glossary: list[dict[str, Any]] | None = None,
     allowed_images: list[str] | None = None,
     expand_gk: bool = False,
+    layout: str = "flowing",
+    include_cover: bool = False,
+    include_toc: bool = False,
     model: str = "qwen3.5:9b",
     ollama_base_url: str = "http://127.0.0.1:11434",
     num_ctx: int = 8192,
@@ -231,12 +235,25 @@ async def run_staged_pipeline(
     # ---------------- 2. PLAN ----------------
     t0 = time.perf_counter()
     await _send("stage", {"stage": "plan", "status": "running"})
+    req_secs = list((style_rules.get("required_sections_by_mode") or {}).get(mode_id) or [])
+    pre_budget = compute_layout_word_budget(
+        target_pages=target_pages,
+        layout=layout,
+        include_cover=include_cover,
+        include_toc=include_toc,
+        code_blocks=sum(1 for f in facts if f.get("kind") == "code"),
+        table_count=sum(1 for f in facts if f.get("kind") == "table"),
+        equation_count=sum(1 for f in facts if f.get("kind") == "formula"),
+        image_count=len(img_set),
+    )
     pl_opts, pl_think, _ = resolve_stage_options("plan", num_ctx=num_ctx, speed_preset=speed_preset, config=sampling_cfg)
     comp_plan = composer.compose(
         stage_prompt_id="stage_plan_outline",
         stage_vars={
             "mode": mode_id,
             "target_pages": target_pages,
+            "required_sections": ", ".join(req_secs) if req_secs else "(mode-appropriate)",
+            "total_word_budget": pre_budget["total_word_budget"],
             "element_toggles": "table, diagram, code, formula, callout",
             "expand_gk": str(expand_gk),
         },
@@ -251,8 +268,35 @@ async def run_staged_pipeline(
     drops_log.extend(comp_plan.dropped)
     plan_res = await call_json(base_url=ollama_base_url, model=model, system=comp_plan.system, user=comp_plan.user, schema_cls=OutlinePlan, options=pl_opts, think=pl_think)
     sections = _ensure_high_imp_assigned(list(plan_res.get("sections") or []), facts)
+    # Deterministically ensure required mode section headings exist when matching facts exist
+    if req_secs:
+        existing_h = " ".join(str(s.get("title") or "") for s in sections).lower()
+        for rname in req_secs:
+            if rname.lower() in existing_h:
+                continue
+            rlow = rname.lower()
+            matched_sec = None
+            if rlow == "code":
+                matched_sec = next((s for s in sections if "code" in (s.get("elements") or []) or any(fact_map.get(fid, {}).get("kind") == "code" for fid in s.get("fact_ids") or [])), None)
+            elif rlow == "algorithm":
+                matched_sec = next((s for s in sections if any(w in str(s.get("title") or "").lower() for w in ("mechanism", "step", "approach", "method"))), None)
+            elif rlow == "intuition":
+                matched_sec = next((s for s in sections if any(w in str(s.get("title") or "").lower() for w in ("overview", "prerequisite", "when to use", "concept"))), None)
+            elif rlow == "complexity":
+                matched_sec = next((s for s in sections if any(w in str(s.get("title") or "").lower() for w in ("complexity", "big-o", "edge case", "performance"))), None)
+            if matched_sec is not None and rname.lower() not in str(matched_sec.get("title") or "").lower():
+                matched_sec["title"] = f"{rname}: {matched_sec['title']}"[:64]
+                existing_h = " ".join(str(s.get("title") or "") for s in sections).lower()
+    # Replace LLM-guessed est_words with deterministic element-weighted layout cost model
+    sections, layout_budget = apply_word_budget_to_sections(
+        sections,
+        target_pages=target_pages,
+        layout=layout,
+        include_cover=include_cover,
+        include_toc=include_toc,
+    )
     stage_timings["plan"] = round(time.perf_counter() - t0, 3)
-    await _send("stage", {"stage": "plan", "status": "done", "sections": len(sections), "elapsed_s": stage_timings["plan"]})
+    await _send("stage", {"stage": "plan", "status": "done", "sections": len(sections), "word_budget": layout_budget["total_word_budget"], "elapsed_s": stage_timings["plan"]})
 
     # Select single nearest gold example once for the plan
     plan_summary = " ".join(s.get("title", "") + " " + s.get("goal", "") for s in sections)
@@ -410,7 +454,8 @@ async def run_staged_pipeline(
         if not val["valid"]:
             final_sec = final_sec.rstrip() + "\n\n> [check] Verify this section against source facts.\n"
 
-        # Normalize terminology & strip {fN} tags while storing provenance
+        # Normalize terminology, strip stray [diagram: ...] placeholders & strip {fN} tags while storing provenance
+        final_sec = re.sub(r"\s*\[diagram:[^\]]*\]", "", final_sec, flags=re.IGNORECASE)
         final_sec, _term_flags = check_and_normalize_terminology(final_sec, merged_glossary, auto_normalize=True)
         stripped_sec, prov = extract_and_strip_fact_tags(final_sec)
         all_provenance.extend(prov)
@@ -487,6 +532,7 @@ async def run_staged_pipeline(
         "repetition_retries": repetition_retries,
         "repair_rounds": total_repair_rounds,
         "fact_coverage": fact_cov,
+        "layout_budget": layout_budget,
         "gold_example_used": gold_ex["name"] if gold_ex else None,
         "stage_timings": stage_timings,
         "speed_preset": speed_preset,

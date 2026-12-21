@@ -32,4 +32,6 @@ PREVIOUS SECTION: {{previous_title}} (do not repeat its content)
 
 Start with the heading "## {{title}}". Use every importance-3 fact. Do not
 use any fact that is not listed. Tag each paragraph or bullet group with its
-fact ids. Stop when the section is complete.
+fact ids. Keep each code function and its sample call / print(...) together
+inside ONE complete runnable fenced block — never split a definition from its
+call. Stop when the section is complete.

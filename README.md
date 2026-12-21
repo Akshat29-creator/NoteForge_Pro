@@ -350,13 +350,15 @@ Measured on `RTX 5060 Laptop GPU (8151 MiB VRAM), 31.3 GB RAM, Windows`:
 
 ## Quality and evaluation
 
-Latest mock run across `40`<!-- src: evals/results/phase6_after.md --> golden cases (DSA, AI/ML, system design, OS/DBMS/networks, math for ML, SQL, messy OCR, tiny prompts, Hinglish, long 30-page sources, table-heavy, code-heavy):
+> **Synthetic check only:** The table below runs a deterministic mock generator (`mock_generate_for_case`) across `40`<!-- src: evals/results/phase6_after.md --> golden cases. Mock runs are **synthetic, pipeline checks only** — they test schema/Mermaid/code/retrieval plumbing, not LLM writing quality. Real `qwen3.5:9b` quality results appear under **Live A/B** below and in [`docs/evaluation.md`](docs/evaluation.md).
 
 | Run ID | Prompt | Model | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 | Rules/p | C3 OK | Quiz OK |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `mock_20261221_041149` | `v2.6.0-p6-evals` | `qwen3.5:9b (mock)` | 40<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 0.52<!-- src: evals/results/phase6_after.md --> | 0.70<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 2.73<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> |
+| `mock_20261221_041149` | `v2.6.0-p6-evals` | `qwen3.5:9b (mock — synthetic)` | 40<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 0.52<!-- src: evals/results/phase6_after.md --> | 0.70<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 2.73<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> |
 
 Live 1-case A/B (`dsa_binary_search`, `qwen3.5:9b`): `redundancy` dropped `0.048`<!-- src: evals/results/ab_20261220_115657.json --> → `0.0`<!-- src: evals/results/ab_20261220_115657.json -->, while `groundedness` moved `0.833`<!-- src: evals/results/ab_20261220_115657.json --> → `0.81`<!-- src: evals/results/ab_20261220_115657.json --> (`publish gate: FAIL` on that single case). Full methodology, blind rating sheets (`scripts/make_rating_sheet.py`), and release gates: [`docs/evaluation.md`](docs/evaluation.md).
+
+**Live in UI (`DocumentPanel`):** `Quality` report (34 rules, Accept/Ignore, auto-fix), `Figures` panel controls (ledger, lock, resize, replace), `Study` tab (Study Pack, Practice Quiz, SM-2 Review + Anki CSV, Merge with locked-block diff, Fact-Check, Compare & Batch, Style Presets), and `Export PDF` → `Slides (.pptx)`. **Not yet available in UI:** Cross-Doc Q&A panel, Learning Path view, handwriting OCR crop-correction UI, and local TTS audio summary.
 
 Quality & study subsystem docs: [`docs/rules.md`](docs/rules.md) &middot; [`docs/summarization.md`](docs/summarization.md) &middot; [`docs/typography.md`](docs/typography.md) &middot; [`docs/images.md`](docs/images.md) &middot; [`docs/study_features.md`](docs/study_features.md).
 
@@ -422,7 +424,7 @@ Run the full isolated test suite (creates and drops `noteforge_test`, `noteforge
 docker compose --profile test run --rm test-runner
 ```
 
-Latest verified post-cleanup run: **`1` integration test passed** and **`106` unit tests passed, `1` skipped, `0` failed** (`test_sanitizer_fixes_all_real_db_mermaid_blocks` skips when `documents` has no Mermaid blocks). CI workflow lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); README integrity check runs via `python scripts/check_readme.py`.
+Latest verified isolated run: **`2` integration tests passed** and **`162` unit tests passed, `1` skipped, `0` failed** (`test_sanitizer_fixes_all_real_db_mermaid_blocks` skips when `documents` has no Mermaid blocks). CI workflow lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); README integrity check runs via `python scripts/check_readme.py`.
 
 ---
 

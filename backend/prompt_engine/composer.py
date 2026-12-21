@@ -16,10 +16,12 @@ from backend.security.untrusted import strip_control_chars
 logger = logging.getLogger("noteforge.composer")
 
 SHORT_HARD_RULES_REMINDER = (
-    "REMINDER (follow strictly): Use ONLY facts inside <source_facts>. Never invent numbers, "
-    "complexities, links, or code behavior. Close every ::: callout and ``` fence. Use uniform "
-    "table columns. Tag each paragraph/bullet group with valid {fN} fact ids. No filler phrases, "
-    "no emojis, no exclamation marks. Output Markdown only."
+    "REMINDER (follow strictly): Use ONLY facts inside <source_facts> and keep source terminology. "
+    "Never invent numbers, complexities, links, practice-problem descriptions, or filler callout advice. "
+    "Never emit [diagram: ...] placeholders. Close every ::: callout and ``` fence. Use uniform "
+    "table columns. Tag each paragraph/bullet group with valid {fN} fact ids. Avoid banned phrases "
+    "('very', 'etc.', 'in order to', 'utilize', 'leverage', 'basically', 'delve', 'in conclusion', "
+    "'as we can see', 'it is important to note'). No emojis or exclamation marks. Output Markdown only."
 )
 
 

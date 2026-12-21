@@ -187,7 +187,32 @@ def main() -> int:
         if not wf.is_file():
             errors.append(f"Badge references missing workflow: {wf.relative_to(ROOT)}")
 
-    # 8. Mermaid parse validation
+    # 8. Feature-reachability check: every documented user feature has a real route/UI surface AND test reference
+    feature_contracts = [
+        ("Quality report", "backend/api/rules_routes.py", '"/evaluate"', "tests/unit/test_rules_engine.py"),
+        ("Study Pack", "backend/api/study_routes.py", "/{project_id}/pack", "tests/integration/test_phase7_study_idor.py"),
+        ("Practice quiz", "backend/api/study_routes.py", "/{project_id}/quiz/submit", "tests/integration/test_phase7_study_idor.py"),
+        ("SM-2 flashcards", "backend/api/study_routes.py", "/flashcards/due", "tests/integration/test_phase7_study_idor.py"),
+        ("Incremental merge", "backend/api/study_routes.py", "/{project_id}/merge", "tests/integration/test_phase7_study_idor.py"),
+        ("Fact-check notes", "backend/api/study_routes.py", "/{project_id}/fact-check", "tests/integration/test_phase7_study_idor.py"),
+        ("Compare notes", "backend/api/study_routes.py", "/compare", "tests/integration/test_phase7_study_idor.py"),
+        ("Batch manifest", "backend/api/study_routes.py", "/batch", "tests/integration/test_phase7_study_idor.py"),
+        ("Style presets", "backend/api/study_routes.py", "/presets", "tests/integration/test_phase7_study_idor.py"),
+        ("PPTX export", "backend/api/pg_studio_routes.py", 'fmt == "pptx"', "tests/integration/test_phase7_study_idor.py"),
+        ("Figures panel controls", "backend/api/pg_studio_routes.py", "/images/slot/{slot_id}/action", "tests/integration/test_phase7_study_idor.py"),
+        ("Length Advisor", "backend/api/pg_studio_routes.py", "/advisor/analyze", "tests/unit/test_cost_model_p7.py"),
+        ("Design Director", "backend/api/pg_studio_routes.py", "/design/direct", "tests/unit/test_m2_core.py"),
+        ("Hybrid retrieval", "backend/api/pg_studio_routes.py", "/retrieval/search", "tests/unit/test_phase_a_security.py"),
+    ]
+    for label, src_rel, needle, test_rel in feature_contracts:
+        sp = ROOT / src_rel
+        tp = ROOT / test_rel
+        if not sp.is_file() or needle not in sp.read_text(encoding="utf-8", errors="ignore"):
+            errors.append(f"Feature '{label}' missing route/symbol '{needle}' in {src_rel}")
+        if not tp.is_file():
+            errors.append(f"Feature '{label}' missing test file {test_rel}")
+
+    # 9. Mermaid parse validation
     m_blocks = re.findall(r"```mermaid\s*\n([\s\S]*?)```", text)
     if m_blocks:
         errors.extend(_validate_mermaid_blocks(m_blocks))
@@ -195,6 +220,7 @@ def main() -> int:
     summary = {
         "lines": len(lines),
         "mermaid_blocks": len(m_blocks),
+        "feature_contracts_checked": len(feature_contracts),
         "errors": errors,
         "passed": len(errors) == 0,
     }
