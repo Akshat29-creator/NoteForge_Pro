@@ -22,7 +22,11 @@ from backend.prompt_engine.repetition import RepetitionDetector
 from backend.prompt_engine.sampling import load_sampling_config, pick_best_tldr, resolve_stage_options
 from backend.prompt_engine.schemas import CritiqueReport, ExtractedChunkFacts, OutlinePlan, TitleTldrCandidate
 from backend.prompt_engine.terminology import check_and_normalize_terminology
-from backend.prompt_engine.validator import extract_and_strip_fact_tags, validate_section_markdown
+from backend.prompt_engine.validator import (
+    extract_and_strip_fact_tags,
+    normalize_markdown_fences_and_callouts,
+    validate_section_markdown,
+)
 
 EmitFn = Callable[[str, dict[str, Any]], Awaitable[None]]
 
@@ -37,11 +41,40 @@ async def _ollama_json_call(
     options: dict[str, Any],
     think: bool,
 ) -> dict[str, Any]:
-    """Call Ollama `/api/chat` with structured JSON schema output and safe parsing."""
+    """Call Ollama `/api/chat` with structured JSON schema output.
+
+    When `think=True`, omit the grammar `format` constraint (which causes qwen3.5:9b to stall past
+    120s while reasoning) and extract the JSON object from the final answer; if thinking times out
+    or produces invalid JSON, fall back once to `think=False` with strict schema decoding.
+    """
+    url = f"{base_url.rstrip('/')}/api/chat"
+    if think:
+        try:
+            think_opts = {**options, "num_predict": max(int(options.get("num_predict", 0) or 0), 1536)}
+            payload_t = {
+                "model": model,
+                "stream": False,
+                "think": True,
+                "options": think_opts,
+                "messages": [
+                    {"role": "system", "content": system + "\n\nRespond with ONLY a valid JSON object matching the requested schema."},
+                    {"role": "user", "content": user},
+                ],
+            }
+            async with httpx.AsyncClient(timeout=150.0) as client:
+                r = await client.post(url, json=payload_t)
+                r.raise_for_status()
+                raw = (r.json().get("message") or {}).get("content") or ""
+            m_json = re.search(r"\{[\s\S]*\}", raw)
+            if m_json:
+                return schema_cls.model_validate_json(m_json.group(0)).model_dump()
+        except Exception:
+            pass
+
     payload = {
         "model": model,
         "stream": False,
-        "think": think,
+        "think": False,
         "format": schema_cls.model_json_schema(),
         "options": options,
         "messages": [
@@ -50,7 +83,7 @@ async def _ollama_json_call(
         ],
     }
     async with httpx.AsyncClient(timeout=120.0) as client:
-        r = await client.post(f"{base_url.rstrip('/')}/api/chat", json=payload)
+        r = await client.post(url, json=payload)
         r.raise_for_status()
         content = (r.json().get("message") or {}).get("content") or "{}"
     return schema_cls.model_validate_json(content).model_dump()
@@ -268,24 +301,47 @@ async def run_staged_pipeline(
     drops_log.extend(comp_plan.dropped)
     plan_res = await call_json(base_url=ollama_base_url, model=model, system=comp_plan.system, user=comp_plan.user, schema_cls=OutlinePlan, options=pl_opts, think=pl_think)
     sections = _ensure_high_imp_assigned(list(plan_res.get("sections") or []), facts)
-    # Deterministically ensure required mode section headings exist when matching facts exist
+    # Deterministically ensure required mode section headings exist across DSA, ML, HLD, and Core CS
+    _alias_map: dict[str, tuple[str, ...]] = {
+        "code": ("implementation", "python", "sql", "snippet", "pseudocode"),
+        "algorithm": ("mechanism", "step", "approach", "method", "strateg", "workflow"),
+        "intuition": ("overview", "prerequisite", "when to use", "concept", "core", "basics", "tradeoff"),
+        "complexity": ("complexity", "big-o", "edge case", "performance", "analysis", "space"),
+        "math": ("math", "formula", "equation", "loss", "regulariz", "derivation", "metric"),
+        "evaluation": ("evaluation", "metric", "validation", "benchmark", "testing", "tradeoff", "trade-off", "regulariz"),
+        "pitfalls": ("pitfall", "mistake", "edge", "failure", "limit", "risk", "overfit", "caveat"),
+        "requirements": ("requirement", "goal", "scope", "strateg", "basics", "overview", "constraint", "use case"),
+        "architecture": ("architecture", "design", "component", "implementation", "system", "flow", "diagram", "redis", "cache"),
+        "trade-offs": ("trade-off", "tradeoff", "comparison", "vs", "strength", "weakness", "polic", "limit", "scal"),
+    }
     if req_secs:
         existing_h = " ".join(str(s.get("title") or "") for s in sections).lower()
         for rname in req_secs:
             if rname.lower() in existing_h:
                 continue
             rlow = rname.lower()
+            aliases = _alias_map.get(rlow, (rlow,))
             matched_sec = None
             if rlow == "code":
-                matched_sec = next((s for s in sections if "code" in (s.get("elements") or []) or any(fact_map.get(fid, {}).get("kind") == "code" for fid in s.get("fact_ids") or [])), None)
-            elif rlow == "algorithm":
-                matched_sec = next((s for s in sections if any(w in str(s.get("title") or "").lower() for w in ("mechanism", "step", "approach", "method"))), None)
-            elif rlow == "intuition":
-                matched_sec = next((s for s in sections if any(w in str(s.get("title") or "").lower() for w in ("overview", "prerequisite", "when to use", "concept"))), None)
-            elif rlow == "complexity":
-                matched_sec = next((s for s in sections if any(w in str(s.get("title") or "").lower() for w in ("complexity", "big-o", "edge case", "performance"))), None)
+                matched_sec = next(
+                    (s for s in sections if "code" in (s.get("elements") or []) or any(fact_map.get(fid, {}).get("kind") == "code" for fid in s.get("fact_ids") or [])),
+                    None,
+                )
+            if matched_sec is None:
+                matched_sec = next(
+                    (
+                        s
+                        for s in sections
+                        if rlow not in str(s.get("title") or "").lower()
+                        and any(a in (str(s.get("title") or "") + " " + str(s.get("goal") or "")).lower() for a in aliases)
+                    ),
+                    None,
+                )
+            if matched_sec is None and sections:
+                # Fallback: pick section without an already-prepended required tag (or last section)
+                matched_sec = next((s for s in reversed(sections) if ":" not in str(s.get("title") or "")), sections[-1])
             if matched_sec is not None and rname.lower() not in str(matched_sec.get("title") or "").lower():
-                matched_sec["title"] = f"{rname}: {matched_sec['title']}"[:64]
+                matched_sec["title"] = f"{rname}: {matched_sec['title']}"[:72]
                 existing_h = " ".join(str(s.get("title") or "") for s in sections).lower()
     # Replace LLM-guessed est_words with deterministic element-weighted layout cost model
     sections, layout_budget = apply_word_budget_to_sections(
@@ -454,10 +510,12 @@ async def run_staged_pipeline(
         if not val["valid"]:
             final_sec = final_sec.rstrip() + "\n\n> [check] Verify this section against source facts.\n"
 
-        # Normalize terminology, strip stray [diagram: ...] placeholders & strip {fN} tags while storing provenance
+        # Normalize inline-glued fences/callouts, strip stray [diagram: ...] placeholders, normalize terminology & strip {fN} tags
         final_sec = re.sub(r"\s*\[diagram:[^\]]*\]", "", final_sec, flags=re.IGNORECASE)
+        final_sec, _norm_fx = normalize_markdown_fences_and_callouts(final_sec)
         final_sec, _term_flags = check_and_normalize_terminology(final_sec, merged_glossary, auto_normalize=True)
         stripped_sec, prov = extract_and_strip_fact_tags(final_sec)
+        stripped_sec, _ = normalize_markdown_fences_and_callouts(stripped_sec)
         all_provenance.extend(prov)
         all_section_mds.append(stripped_sec.strip())
         validation_reports.append({"section": sec_title, "repair_rounds": rounds, **val})

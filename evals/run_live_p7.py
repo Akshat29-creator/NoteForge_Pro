@@ -339,13 +339,13 @@ async def main_async(args: argparse.Namespace) -> None:
                     case,
                     model=args.model,
                     base_url=args.ollama_url,
-                    out_dir=Path(args.out_dir),
+                    out_dir=Path(args.out_dir).resolve(),
                     force=args.force,
                 )
                 all_recs[cfg].append(rec)
             except Exception as exc:
                 print(f"[{cfg}] {case['id']} ERROR: {exc}", flush=True)
-        summarize_results(all_recs, Path(args.out_dir))
+        summarize_results(all_recs, Path(args.out_dir).resolve())
     print("ALL CONFIGS FINISHED ->", args.out_dir, flush=True)
 
 

@@ -12,22 +12,97 @@ _FACT_TAG_RE = re.compile(r"\{((?:f\d+(?:\s*,\s*f\d+)*))\}")
 _ALLOWED_CALLOUTS = frozenset({"definition", "remember", "example", "warning", "tip", "exam-alert", "mnemonic", "ai-added", "fun-fact"})
 
 
+def normalize_markdown_fences_and_callouts(md_text: str) -> tuple[str, list[str]]:
+    """Deterministically unglue inline ``` fences/callouts and auto-close dangling ::: callout blocks."""
+    fixes: list[str] = []
+    text = (md_text or "").replace("\r\n", "\n")
+
+    # 1. Split opening code/mermaid fences glued onto headings, prose, or ::: callout markers
+    unglued, n_glued = re.subn(r"([^\n`])(```[a-zA-Z0-9_+-]*)", r"\1\n\n\2", text)
+    if n_glued:
+        text = unglued
+        fixes.append(f"Split {n_glued} inline-glued code fence(s) onto new line(s).")
+
+    # 2. Split ::: callout openers glued directly onto prior text on the same line
+    unglued_c, n_c = re.subn(r"([^\n:])(:::[\t ]*[a-zA-Z][a-zA-Z0-9_-]*)", r"\1\n\n\2", text)
+    if n_c:
+        text = unglued_c
+        fixes.append(f"Split {n_c} inline-glued callout opener(s).")
+
+    # 3. Auto-close unclosed ::: callout blocks before the next heading, code fence, new callout opener, or EOF
+    out_lines: list[str] = []
+    stack: list[str] = []
+    in_code = False
+    for ln in text.splitlines():
+        st = ln.strip()
+        if st.startswith("```"):
+            if not in_code and stack:
+                while stack:
+                    out_lines.append(":::")
+                    stack.pop()
+                    fixes.append("Auto-closed unclosed ::: callout before code fence.")
+            in_code = not in_code
+            out_lines.append(ln)
+            continue
+        if in_code:
+            out_lines.append(ln)
+            continue
+        m_open = re.match(r"^:::\s*([a-zA-Z0-9_-]+)\s*$", st)
+        if m_open:
+            if stack:
+                out_lines.append(":::")
+                stack.pop()
+                fixes.append("Auto-closed unclosed ::: callout before next callout opener.")
+            stack.append(m_open.group(1).lower())
+            out_lines.append(ln)
+        elif st == ":::":
+            if stack:
+                stack.pop()
+            out_lines.append(ln)
+        elif re.match(r"^#{1,6}\s+", st) and stack:
+            while stack:
+                out_lines.append(":::")
+                stack.pop()
+                fixes.append("Auto-closed unclosed ::: callout before heading.")
+            out_lines.append(ln)
+        else:
+            out_lines.append(ln)
+    while stack:
+        out_lines.append(":::")
+        stack.pop()
+        fixes.append("Auto-closed unclosed ::: callout at end of block.")
+
+    return "\n".join(out_lines), fixes
+
+
 def extract_and_strip_fact_tags(md_text: str) -> tuple[str, list[dict[str, Any]]]:
-    """Strip inline `{f3,f7}` provenance tags from prose (never inside code fences) and return structured claims map."""
+    """Strip inline `{f3,f7}` provenance tags from prose (never inside code fences) while preserving newlines & punctuation spacing."""
     provenance: list[dict[str, Any]] = []
     parts = re.split(r"(```[\s\S]*?```)", md_text or "")
     for pi in range(0, len(parts), 2):
+        seg = parts[pi]
+        if not seg:
+            continue
+        trailing_nl = "\n" if seg.endswith("\n") else ""
+        # Preserve exact count of trailing newlines (e.g., blank line before ```python)
+        if trailing_nl:
+            m_tr = re.search(r"(\n+)$", seg)
+            trailing_nl = m_tr.group(1) if m_tr else "\n"
+            body = seg[: -len(trailing_nl)]
+        else:
+            body = seg
         lines_out: list[str] = []
-        for idx, line in enumerate(parts[pi].splitlines()):
+        for line in body.split("\n"):
             tags = [t.strip() for grp in _FACT_TAG_RE.findall(line) for t in grp.split(",")]
             if tags:
                 cleaned = _FACT_TAG_RE.sub("", line).rstrip()
                 cleaned = re.sub(r"\s{2,}", " ", cleaned)
+                cleaned = re.sub(r"\s+([.,;!?])", r"\1", cleaned)
                 provenance.append({"line_text": cleaned[:160], "fact_ids": tags})
                 lines_out.append(cleaned)
             else:
                 lines_out.append(line)
-        parts[pi] = "\n".join(lines_out)
+        parts[pi] = "\n".join(lines_out) + trailing_nl
     return "".join(parts), provenance
 
 
@@ -71,8 +146,15 @@ def validate_section_markdown(
 
     text = (draft or "").replace("\r\n", "\n")
 
-    # 1. Code fences closed
+    # 1. Code fences closed & never glued inline onto headings/prose
     fence_count = len(re.findall(r"^```", text, flags=re.MULTILINE))
+    glued_fences = [
+        ln.strip()[:60]
+        for ln in text.splitlines()
+        if "```" in ln and not ln.lstrip().startswith("```")
+    ]
+    if glued_fences:
+        errors.append({"kind": "glued_fence", "message": f"{len(glued_fences)} inline-glued code fence(s) detected: {glued_fences[0]}"})
     if fence_count % 2 == 1:
         errors.append({"kind": "unclosed_fence", "message": "Unclosed ``` code fence detected."})
 
@@ -133,11 +215,15 @@ def validate_section_markdown(
     if not katex_ok:
         errors.append({"kind": "katex_unbalanced", "message": "Unbalanced $$ block math delimiters."})
 
-    # 7. Banned filler phrases
+    # 7. Banned filler phrases (word-boundary matched so 'very' never hits 'every')
     low_prose = no_code.lower()
     banned_hits: list[str] = []
     for bp in rules.get("banned_phrases") or []:
-        if bp.lower() in low_prose:
+        phrase = bp.strip().lower()
+        if not phrase:
+            continue
+        pat = rf"\b{re.escape(phrase)}" + (r"\b" if phrase[-1].isalnum() else "")
+        if re.search(pat, low_prose):
             banned_hits.append(bp.strip())
     if banned_hits:
         warnings.append({"kind": "banned_phrase", "message": f"Banned filler phrase(s): {', '.join(banned_hits[:5])}"})

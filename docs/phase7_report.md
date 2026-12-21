@@ -110,9 +110,44 @@ Source: `evals/results/live_p7/flash_kv_experiment.json`. Isolated temporary Oll
 - **Visual regression:** `docs/assets/p7_visual_regression_sheet.png` — **15/15 PASS** (`min_font_pt: 8.2`).
 - **README integrity (`scripts/check_readme.py`):** **passed** (`14/14` feature contracts verified).
 - **Unverified / deferred:**
-  - `staged_thorough` (`0/8` completed due to 120 s `ReadTimeout` on `think=true` + JSON format).
+  - `staged_thorough` pre-fix (`0/8` timeouts); post-fix verified on `2/8` cases (see Section 8).
+  - Full-40 post-fix `staged_balanced` run (verified on the 8-case subset below; full-40 sweep still uses pre-fix numbers in Section 1).
   - Quality delta of `OLLAMA_FLASH_ATTENTION=1` + `OLLAMA_KV_CACHE_TYPE=q8_0` (speed/VRAM only measured).
   - Per-case `peak_vram_mib` inside JSON (`0` because `nvidia-smi` is absent inside Docker; host polling recorded `6,338–6,932 MiB`).
-  - `app`/`worker` container image was rebuilt prior to the final `grayscale_safe` CSS tweak and `fast` `candidates=1` change (rebuild before deploying).
   - Pre-existing 7 `mypy` errors in untouched modules (`quality_checks.py`, `svg_ds.py`, `minio_store.py`, `pipeline_orchestrator.py`).
   - UI panels not yet built: Cross-Doc Q&A view, Learning Path view, handwriting OCR correction UI (P3l), local TTS audio summary (P3m).
+
+---
+
+## 8. Post-Fix Verification (After the 5 Surgical Fixes + Print CSS Polish)
+
+Fixes applied (`validator.py`, `style_rules.yaml`, `auto_repair.py`, `pipeline.py`, `typography.py`, `run_live_p7.py`):
+1. `extract_and_strip_fact_tags()` preserves exact trailing newlines before code/Mermaid blocks and strips stray spaces before punctuation.
+2. `normalize_markdown_fences_and_callouts()` splits inline-glued fences/callouts and auto-closes dangling `::: callout` blocks (and `validate_section_markdown()` now flags `glued_fence` explicitly).
+3. `config/style_rules.yaml` changed `"very "` → `"very"` with word-boundary regex matching so `"every"` never triggers filler.
+4. `pipeline.py` added ML/HLD/Core CS aliases for required section headings.
+5. `_ollama_json_call()` drops grammar-constrained `format` when `think=True` and falls back once to `think=False` with schema decoding on timeout/invalid JSON.
+6. `typography.py` lightened `.nf-code.code-dark` / `.nf-code-body` backgrounds in `grayscale_safe` and `print_saver`.
+7. `evals/run_live_p7.py` resolves `--out-dir` to an absolute path before calling `as_uri()`.
+
+### Verification Results
+- **Isolated `test-runner`:** **`2/2` integration passed (`1.52 s`)**, **`169` unit passed, `1` skipped, `0` failed (`74.84 s`)** (adds 7 regression tests in `tests/unit/test_phase7_fixes.py`).
+- **Docker rebuild (`app`, `worker`, `migrate`):** rebuilt and healthy with all 6 fixes and `sqlglot`.
+- **Visual regression (`docs/assets/p7_visual_regression_sheet.png`):** **`15/15` PASS** (`min_font_pt: 8.2`, `warnings: []`, light code blocks confirmed in `codex [gray]` & `codex [saver]`).
+- **`scripts/check_readme.py`:** **passed** (`491` lines, `14/14` feature contracts, `0` errors).
+
+### Post-Fix Live Subset (`evals/results/live_p7_postfix/compare_8.json`, Exact Same 8 Cases)
+
+| Config | N | Format | Req Sec | Code | Fact Cov | Grounded | Faith | Redund | Filler/100w | Rules/p | Lint | Page Acc | Within ±15% | s/case |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `single_shot_baseline` | 8 | 0.75 | 0.91 | **0.88** | 1.00 | 0.19 | 0.19 | 0.020 | 0.097 | **1.48** | 0.98 | 0.25 | 0.0% | **38.0s** |
+| `staged_balanced` (pre-fix) | 8 | 0.25 | 0.97 | 0.62 | 0.95 | 0.44 | 0.48 | **0.000** | 0.086 | 1.85 | 0.97 | 0.69 | 50.0% | 45.3s |
+| `staged_balanced` (post-fix) | 8 | **1.00** | **1.00** | 0.71 | **1.00** | **0.49** | **0.51** | **0.000** | **0.000** | 1.63 | **0.99** | **0.77** | 50.0% | 42.1s |
+| `staged_thorough` (post-fix, 2c) | 2 | **1.00** | **1.00** | 0.25 | **1.00** | 0.28 | 0.29 | 0.182 | **0.000** | **1.25** | 0.95 | **1.00** | **100.0%** | 210.7s |
+
+- **Post-fix vs Pre-fix `staged_balanced` (8 cases):** **PASS** (zero regressions; `format_valid +0.75`, `required_section_coverage +0.031`, `code_verify +0.083`, `fact_coverage +0.05`, `groundedness +0.046`, `faithfulness +0.034`, `filler/100w -0.086 → 0.000`, `rules/p -0.229`).
+- **Post-fix `staged_balanced` vs `single_shot_baseline` (8 cases):** **FAIL** — `code_verify_pass_rate: 0.875 → 0.708 (-0.167)` (`ml_01`, `mml_01` runtime failures; `ocr_01` sandbox timeout) and `rule_violations_per_page: 1.479 → 1.625 (+0.146)`.
+- **`staged_thorough` post-fix (`2/2` completed, `0` timeouts):** fixes the 120 s timeout bug (`dsa_01` `215.1 s`, `ml_01` `208.4 s`, both `2/2p OK`, `fmt=1`, `req=1.00`, `fil=0.00`), but `code_verify=0.25` and `redundancy=0.182` show `think=true` still runs too slow (`~3.5 min/case`) for everyday use.
+- **Note on inline fence count check:** `staged_balanced` (`8/8`) and `staged_thorough` (`2/2`) both achieved `format_valid=1.00` under the updated validator (which now rejects `glued_fence`).
+
+**Updated merge recommendation:** The 5 deterministic bugs are cleanly fixed and verified (`+0.75` format, `0.000` filler, `1.00` required sections, `15/15` visual regression, `169/1` unit + `2/2` integration passing). Remaining gap before `staged_balanced` passes the strict publish gate against `single_shot_baseline` on the 8-case subset is **Python snippet quality (`ml_01`, `mml_01`, `ocr_01` sandbox failures)** and running a fresh full-40 post-fix `staged_balanced` sweep. Keep `feature/quality-upgrade` unmerged until you decide whether to merge with that documented caveat or tune Python snippet prompting first.

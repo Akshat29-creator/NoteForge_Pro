@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from typing import Awaitable, Callable
 
+from backend.prompt_engine.validator import normalize_markdown_fences_and_callouts
 from backend.verify.math_and_consistency import clean_meta_phrases_and_group_assumptions, extract_and_validate_math
 
 RepairFn = Callable[[str, list[str]], Awaitable[str]]
@@ -22,6 +23,12 @@ def apply_deterministic_fixes(md_text: str, *, general_knowledge_pct: float = 0.
     """Apply safe deterministic repairs before any LLM repair call."""
     text = md_text or ""
     fixes: list[str] = []
+
+    # 0. Structural normalization: split inline-glued fences/callouts & auto-close unclosed ::: blocks
+    norm_txt, norm_fixes = normalize_markdown_fences_and_callouts(text)
+    if norm_fixes:
+        text = norm_txt
+        fixes.extend(norm_fixes)
 
     # 1. C5: Strip banned meta-phrases & group loose assumptions
     cleaned, meta_actions = clean_meta_phrases_and_group_assumptions(text)

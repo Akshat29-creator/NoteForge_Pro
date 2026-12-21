@@ -98,6 +98,17 @@ def build_print_profile_css(
   border-left: 5px solid #404040 !important;
   box-shadow: inset 3px 0 0 repeating-linear-gradient(45deg, #404040, #404040 2px, #FFFFFF 2px, #FFFFFF 4px) !important;
 }
+.nf-code, .nf-code.code-dark, .nf-code.code-light, .nf-code-body {
+  background: #F8F8F8 !important;
+  color: #111111 !important;
+  border-color: #9A9A9A !important;
+}
+.nf-code .nf-code-bar, .code-dark .nf-code-bar, .code-light .nf-code-bar {
+  background: #E8E8E8 !important;
+  color: #111111 !important;
+  border-bottom: 1px solid #9A9A9A !important;
+}
+.nf-code-body *, .nf-code pre, .nf-code span { color: #111111 !important; background: transparent !important; }
 .nf-cover { background: #FFFFFF !important; color: #111111 !important; }
 """
     elif prof == "grayscale_safe":
@@ -122,17 +133,17 @@ img { filter: grayscale(100%) contrast(1.08); }
   color: #111111 !important;
   border-color: #555555 !important;
 }
-.nf-code-wrap, pre, pre code {
+.nf-code, .nf-code.code-dark, .nf-code.code-light, .nf-code-body, .nf-code-wrap, pre, pre code {
   background: #F6F6F6 !important;
   color: #111111 !important;
   border-color: #444444 !important;
 }
-.nf-code-wrap *, pre * { color: #111111 !important; }
-.nf-code-hdr, .nf-code-bar {
+.nf-code-body *, .nf-code pre, .nf-code span, .nf-code-wrap *, pre * { color: #111111 !important; background: transparent !important; }
+.nf-code .nf-code-bar, .code-dark .nf-code-bar, .code-light .nf-code-bar, .nf-code-hdr, .nf-code-bar {
   background: #222222 !important;
   color: #FFFFFF !important;
 }
-.nf-code-hdr *, .nf-code-bar * { color: #FFFFFF !important; }
+.nf-code .nf-code-bar *, .code-dark .nf-code-bar *, .code-light .nf-code-bar *, .nf-code-hdr *, .nf-code-bar * { color: #FFFFFF !important; background: transparent !important; }
 table thead th {
   background: #222222 !important;
   color: #FFFFFF !important;
