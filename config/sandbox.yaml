@@ -1,0 +1,32 @@
+# NoteForge Pro — Restricted Python Sandbox Configuration
+# Always labeled in UI as: "restricted sandbox, for your own notes only"
+
+version: 1
+timeout_s: 5.0
+memory_limit_mb: 256
+
+# Packages allowed when installed in the runtime image (executed with -I isolation + blocked open()).
+allowed_scientific_libs:
+  - numpy
+  - scipy
+  - sklearn
+
+# Optional third-party ML/data libraries often cited in lecture notes but not bundled in the core image.
+# Imports failing with ModuleNotFoundError for these return status="needs_library" (verified stays False).
+optional_ml_libs:
+  - sklearn
+  - scikit-learn
+  - torch
+  - torchvision
+  - tensorflow
+  - keras
+  - scipy
+  - pandas
+  - matplotlib
+  - seaborn
+  - xgboost
+  - lightgbm
+  - cv2
+  - transformers
+  - jax
+  - statsmodels

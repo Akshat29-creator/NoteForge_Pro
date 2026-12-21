@@ -191,7 +191,7 @@ async def run_batch_image_generation(
     wf_stub = build_flux2_klein_workflow("stub", {}, width=960, height=640, steps=4, seed=1)
     wf_hash = compute_workflow_hash(wf_stub)
     is_thorough = speed_preset.lower() == "thorough"
-    qc_cfg = {}
+    qc_cfg: dict[str, Any] = {}
 
     for slot in slots:
         sid = slot["id"]

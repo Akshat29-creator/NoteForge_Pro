@@ -5,6 +5,7 @@ Always labeled in UI as: 'restricted sandbox, for your own notes only'.
 from __future__ import annotations
 
 import ast
+import builtins
 import ctypes
 import ctypes.wintypes as wt
 import os
@@ -17,7 +18,142 @@ import time
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 SANDBOX_UI_LABEL = "restricted sandbox, for your own notes only"
+SANDBOX_CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "config" / "sandbox.yaml"
+
+
+def load_sandbox_config(path: Path | None = None) -> dict[str, Any]:
+    fp = path or SANDBOX_CONFIG_PATH
+    if fp.is_file():
+        return yaml.safe_load(fp.read_text(encoding="utf-8")) or {}
+    return {"timeout_s": 5.0, "memory_limit_mb": 256, "optional_ml_libs": []}
+
+
+def check_undefined_names(code: str) -> list[str]:
+    """Deterministic AST undefined-name check (pyflakes-style, zero external deps)."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return []
+
+    builtin_names = set(dir(builtins))
+
+    def _collect_target_names(node: ast.AST, dest: set[str]) -> None:
+        if isinstance(node, ast.Name):
+            dest.add(node.id)
+        elif isinstance(node, (ast.Tuple, ast.List)):
+            for elt in node.elts:
+                _collect_target_names(elt, dest)
+        elif isinstance(node, ast.Starred):
+            _collect_target_names(node.value, dest)
+
+    def _collect_scope_defs(stmts: list[ast.stmt]) -> set[str]:
+        defs: set[str] = set()
+        for node in stmts:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defs.add(node.name)
+            elif isinstance(node, ast.Import):
+                for a in node.names:
+                    defs.add(a.asname or a.name.split(".")[0])
+            elif isinstance(node, ast.ImportFrom):
+                for a in node.names:
+                    defs.add(a.asname or a.name)
+            elif isinstance(node, ast.Assign):
+                for t in node.targets:
+                    _collect_target_names(t, defs)
+            elif isinstance(node, ast.AnnAssign) and node.value is not None:
+                _collect_target_names(node.target, defs)
+            elif isinstance(node, ast.AugAssign):
+                _collect_target_names(node.target, defs)
+            elif isinstance(node, (ast.For, ast.AsyncFor)):
+                _collect_target_names(node.target, defs)
+                defs.update(_collect_scope_defs(node.body + node.orelse))
+            elif isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    if item.optional_vars is not None:
+                        _collect_target_names(item.optional_vars, defs)
+                defs.update(_collect_scope_defs(node.body))
+            elif isinstance(node, ast.If):
+                defs.update(_collect_scope_defs(node.body + node.orelse))
+            elif isinstance(node, ast.While):
+                defs.update(_collect_scope_defs(node.body + node.orelse))
+            elif isinstance(node, ast.Try):
+                defs.update(_collect_scope_defs(node.body + node.orelse + node.finalbody))
+                for h in node.handlers:
+                    if h.name:
+                        defs.add(h.name)
+                    defs.update(_collect_scope_defs(h.body))
+            elif hasattr(ast, "TryStar") and isinstance(node, getattr(ast, "TryStar")):
+                defs.update(_collect_scope_defs(node.body + node.orelse + node.finalbody))
+                for h in node.handlers:
+                    if h.name:
+                        defs.add(h.name)
+                    defs.update(_collect_scope_defs(h.body))
+            elif isinstance(node, ast.NamedExpr):
+                _collect_target_names(node.target, defs)
+        return defs
+
+    undefined: list[str] = []
+
+    def _walk(node: ast.AST, env: set[str], in_class: bool = False) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for dec in node.decorator_list:
+                _walk(dec, env)
+            for d in list(node.args.defaults) + [x for x in node.args.kw_defaults if x is not None]:
+                _walk(d, env)
+            params: set[str] = set()
+            for a in list(node.args.posonlyargs) + list(node.args.args) + list(node.args.kwonlyargs):
+                params.add(a.arg)
+            if node.args.vararg:
+                params.add(node.args.vararg.arg)
+            if node.args.kwarg:
+                params.add(node.args.kwarg.arg)
+            local_env = env | params | _collect_scope_defs(node.body)
+            for stmt in node.body:
+                _walk(stmt, local_env)
+            return
+        if isinstance(node, ast.Lambda):
+            params = {a.arg for a in list(node.args.posonlyargs) + list(node.args.args) + list(node.args.kwonlyargs)}
+            if node.args.vararg:
+                params.add(node.args.vararg.arg)
+            if node.args.kwarg:
+                params.add(node.args.kwarg.arg)
+            _walk(node.body, env | params)
+            return
+        if isinstance(node, ast.ClassDef):
+            for base in node.bases:
+                _walk(base, env)
+            class_env = env | _collect_scope_defs(node.body)
+            for stmt in node.body:
+                _walk(stmt, class_env, in_class=True)
+            return
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
+            comp_env = set(env)
+            for gen in node.generators:
+                _walk(gen.iter, comp_env)
+                _collect_target_names(gen.target, comp_env)
+                for cond in gen.ifs:
+                    _walk(cond, comp_env)
+            if isinstance(node, ast.DictComp):
+                _walk(node.key, comp_env)
+                _walk(node.value, comp_env)
+            else:
+                _walk(node.elt, comp_env)
+            return
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            if node.id not in env and node.id not in builtin_names and node.id not in undefined:
+                if not (in_class and node.id == "__class__"):
+                    undefined.append(node.id)
+            return
+        for child in ast.iter_child_nodes(node):
+            _walk(child, env, in_class=in_class)
+
+    top_env = builtin_names | _collect_scope_defs(tree.body)
+    for stmt in tree.body:
+        _walk(stmt, top_env)
+    return undefined
 
 BLOCKED_IMPORTS = {
     "os", "sys", "socket", "subprocess", "shutil", "ctypes", "urllib",
@@ -123,22 +259,30 @@ def run_python_sandbox(
     code: str,
     *,
     expected_output: str | None = None,
-    timeout_s: float = 5.0,
-    memory_limit_mb: int = 256,
+    timeout_s: float | None = None,
+    memory_limit_mb: int | None = None,
 ) -> dict[str, Any]:
     """Execute a Python snippet inside the restricted local sandbox and compare stdout if claimed."""
+    cfg = load_sandbox_config()
+    eff_timeout = float(timeout_s if timeout_s is not None else cfg.get("timeout_s", 5.0))
+    eff_mem_mb = int(memory_limit_mb if memory_limit_mb is not None else cfg.get("memory_limit_mb", 256))
+    optional_libs = {str(x).lower() for x in (cfg.get("optional_ml_libs") or [])}
+
     safety_err = _ast_safety_check(code)
     if safety_err:
         return {
             "status": "blocked",
             "verified": False,
+            "undefined_names": [],
             "stdout": "",
             "stderr": safety_err,
             "elapsed_ms": 0,
             "sandbox_label": SANDBOX_UI_LABEL,
         }
 
-    # Bootstrap script disables file access while allowing pure stdlib imports (random, math, heapq, collections, etc.)
+    undef_names = check_undefined_names(code)
+
+    # Bootstrap script disables file access while allowing stdlib + installed scientific libs (e.g. numpy)
     with tempfile.TemporaryDirectory(prefix="nf_sbx_") as tmpdir:
         runner_path = Path(tmpdir) / "_nf_runner.py"
         bootstrap = textwrap.dedent(
@@ -152,11 +296,11 @@ def run_python_sandbox(
         runner_path.write_text(bootstrap + "\n" + code, encoding="utf-8")
 
         clean_env = {"PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
-        job = _create_windows_job(memory_limit_mb * 1024 * 1024)
+        job = _create_windows_job(eff_mem_mb * 1024 * 1024)
         start = time.perf_counter()
         try:
             proc = subprocess.Popen(
-                [sys.executable, "-I", "-S", str(runner_path)],
+                [sys.executable, "-I", str(runner_path)],
                 cwd=tmpdir,
                 env=clean_env,
                 stdin=subprocess.DEVNULL,
@@ -167,15 +311,16 @@ def run_python_sandbox(
             )
             _assign_and_close_job(job, proc)
             try:
-                stdout, stderr = proc.communicate(timeout=timeout_s)
+                stdout, stderr = proc.communicate(timeout=eff_timeout)
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.communicate()
                 return {
                     "status": "timeout",
                     "verified": False,
+                    "undefined_names": undef_names,
                     "stdout": "",
-                    "stderr": f"Execution exceeded {timeout_s:.0f}s timeout.",
+                    "stderr": f"Execution exceeded {eff_timeout:.0f}s timeout.",
                     "elapsed_ms": int((time.perf_counter() - start) * 1000),
                     "sandbox_label": SANDBOX_UI_LABEL,
                 }
@@ -191,9 +336,25 @@ def run_python_sandbox(
         stderr_clean = (stderr or "").strip()
 
         if proc.returncode != 0:
+            # Classify missing optional third-party library separately (verified remains False!)
+            m_mod = re.search(r"ModuleNotFoundError:\s*No module named ['\"]([^'\"]+)['\"]", stderr_clean)
+            if m_mod:
+                mod_root = m_mod.group(1).split(".")[0].lower()
+                if mod_root in optional_libs:
+                    return {
+                        "status": "needs_library",
+                        "verified": False,
+                        "missing_library": mod_root,
+                        "undefined_names": undef_names,
+                        "stdout": stdout_clean[:1000],
+                        "stderr": stderr_clean[:1000],
+                        "elapsed_ms": elapsed_ms,
+                        "sandbox_label": SANDBOX_UI_LABEL,
+                    }
             return {
                 "status": "failed",
                 "verified": False,
+                "undefined_names": undef_names,
                 "stdout": stdout_clean[:1000],
                 "stderr": (stderr_clean or f"Exited with code {proc.returncode}")[:1000],
                 "elapsed_ms": elapsed_ms,
@@ -206,6 +367,7 @@ def run_python_sandbox(
             return {
                 "status": "verified" if matched else "mismatch",
                 "verified": matched,
+                "undefined_names": undef_names,
                 "stdout": stdout_clean[:1000],
                 "expected": exp[:1000],
                 "stderr": "" if matched else f"Expected '{exp}' but got '{stdout_clean}'.",
@@ -216,6 +378,7 @@ def run_python_sandbox(
         return {
             "status": "verified",
             "verified": True,
+            "undefined_names": undef_names,
             "stdout": stdout_clean[:1000],
             "stderr": "",
             "elapsed_ms": elapsed_ms,

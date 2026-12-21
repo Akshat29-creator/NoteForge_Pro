@@ -1039,18 +1039,33 @@ def build_pdf_html(
     page_margin = {0: "15mm 14mm", 1: "12mm 11mm", 2: "10mm 10mm", 3: "9mm 9mm", 4: "8mm 8mm"}.get(density_level, "15mm 14mm")
     theme_extra_css = structural_theme_css(theme, density_level=density_level)
     compact_fit_css = ""
-    if density_level >= 1:
+    if density_level <= -1:
+        compact_fit_css = """
+        body { line-height: 1.72; }
+        h2.nf-chapter { margin: 28px 0 12px 0 !important; padding-bottom: 6px !important; }
+        h3 { margin: 18px 0 8px 0; }
+        p { margin: 0 0 12px 0; }
+        ul, ol { margin: 8px 0 12px 18px; }
+        li { margin-bottom: 6px; }
+        .nf-callout, blockquote, .nf-math-block, .nf-codex-glance, .nf-prereq, .nf-check-yourself { margin: 18px 0 !important; padding: 14px 16px !important; }
+        table { margin: 18px 0 !important; }
+        thead th, tbody td { padding: 9px 11px !important; }
+        .nf-code { margin: 18px 0 !important; }
+        .nf-code-body { padding: 10px 0 !important; line-height: 1.55 !important; }
+        """
+    elif density_level >= 1:
         _fig_max_h = {1: "72mm", 2: "62mm", 3: "50mm", 4: "40mm"}.get(density_level, "62mm")
         _mmd_max_h = {1: "110mm", 2: "84mm", 3: "64mm", 4: "48mm"}.get(density_level, "84mm")
         _h2_mt = {1: "14px", 2: "10px", 3: "7px", 4: "5px"}.get(density_level, "10px")
         _h2_fs = {1: "12.5pt", 2: "11.2pt", 3: "10.0pt", 4: "9.2pt"}.get(density_level, "11.2pt")
-        _h3_fs = {1: "10.0pt", 2: "9.2pt", 3: "8.5pt", 4: "7.9pt"}.get(density_level, "9.2pt")
+        _h3_fs = {1: "10.0pt", 2: "9.2pt", 3: "8.5pt", 4: "8.2pt"}.get(density_level, "9.2pt")
         _sec_num_fs = {1: "20pt", 2: "16pt", 3: "13pt", 4: "11pt"}.get(density_level, "16pt")
         _pad_p = {1: "5px", 2: "3.5px", 3: "2.5px", 4: "1.8px"}.get(density_level, "3.5px")
         _blk_m = {1: "7px 0", 2: "5px 0", 3: "3.5px 0", 4: "2.5px 0"}.get(density_level, "5px 0")
         _tbl_pad = {1: "4.5px 7px", 2: "3px 5.5px", 3: "2.2px 4.5px", 4: "1.8px 3.5px"}.get(density_level, "3px 5.5px")
-        _tbl_fs = {1: "8.2pt", 2: "7.5pt", 3: "6.9pt", 4: "6.4pt"}.get(density_level, "7.5pt")
-        _code_fs = {1: "7.6pt", 2: "7.0pt", 3: "6.5pt", 4: "6.0pt"}.get(density_level, "7.0pt")
+        # Keep L10 floor >= 8.0pt across all compact density levels
+        _tbl_fs = "8.0pt"
+        _code_fs = "8.0pt"
         compact_fit_css = f"""
         .nf-cover {{ height: calc({page_h} - 0.5mm); }}
         .nf-body h1 {{ font-size: 16pt; margin: 0 0 6px 0; padding-bottom: 3px; }}

@@ -369,8 +369,25 @@ def run_text_rules(
         findings.append(_mk(catalog, "M2", s_iss["message"], location="sql"))
     if run_code_sandbox and "```python" in text.lower():
         for rep in verify_python_snippets_in_markdown(text):
+            if rep.get("undefined_names"):
+                findings.append(
+                    _mk(
+                        catalog,
+                        "M2",
+                        f"Python snippet #{rep.get('snippet_index')} has undefined name(s): {', '.join(rep['undefined_names'][:5])}",
+                        location=f"python #{rep.get('snippet_index')}",
+                    )
+                )
             if not rep.get("verified"):
-                findings.append(_mk(catalog, "M2", f"Python snippet #{rep.get('snippet_index')}: {rep.get('stderr') or rep.get('status')}", location=f"python #{rep.get('snippet_index')}"))
+                tag = "needs library" if rep.get("status") == "needs_library" else str(rep.get("status") or "failed")
+                findings.append(
+                    _mk(
+                        catalog,
+                        "M2",
+                        f"Python snippet #{rep.get('snippet_index')} ({tag}): {rep.get('stderr') or rep.get('status')}",
+                        location=f"python #{rep.get('snippet_index')}",
+                    )
+                )
 
     # --- T1: heading hierarchy skips, required sections order, raw markdown leaks, page budget ---
     prev_lvl = 0

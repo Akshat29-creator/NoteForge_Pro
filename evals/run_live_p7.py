@@ -71,9 +71,10 @@ def _render_and_adjust_pdf(
     """Render Markdown to A4 PDF (--disable-gpu) and tighten/expand deterministically to hit target ±15%."""
     cur_md = markdown
     cur_layout = layout
+    cur_density = 0
     actions_taken: list[str] = []
 
-    def _do_render(md_txt: str, lay: str) -> tuple[int, str]:
+    def _do_render(md_txt: str, lay: str, dens: int) -> tuple[int, str]:
         built = build_pdf_html(
             markdown_text=md_txt,
             title=title,
@@ -81,6 +82,7 @@ def _render_and_adjust_pdf(
             layout=lay,
             include_cover=include_cover,
             include_toc=False,
+            density_level=dens,
         )
         info = render_html_to_pdf(
             built["html"],
@@ -91,41 +93,59 @@ def _render_and_adjust_pdf(
         )
         return int(info["page_count"]), built["html"]
 
-    pages, html_out = _do_render(cur_md, cur_layout)
+    pages, html_out = _do_render(cur_md, cur_layout, cur_density)
     miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
 
     if allow_adjust and not miss["within_tolerance"]:
         if miss["action"] == "tighten":
-            # Step 1: drop optional fluff layers without touching core sourced content
-            for layer in DROP_ORDER:
-                if layer == "tighten_spacing":
-                    if cur_layout == "flowing" and target_pages <= 2:
-                        cur_layout = "cheatsheet_2col"
-                        actions_taken.append("layout:flowing->cheatsheet_2col")
-                        pages, html_out = _do_render(cur_md, cur_layout)
-                    elif cur_layout == "cheatsheet_2col" and target_pages == 1:
-                        cur_layout = "cheatsheet_3col"
-                        actions_taken.append("layout:cheatsheet_2col->cheatsheet_3col")
-                        pages, html_out = _do_render(cur_md, cur_layout)
-                else:
-                    nxt, changed = drop_one_optional_layer(cur_md, layer)
-                    if changed:
-                        cur_md = nxt
-                        actions_taken.append(f"drop:{layer}")
-                        pages, html_out = _do_render(cur_md, cur_layout)
+            # Step 1: tighten vertical spacing while keeping L10 >=8pt (preserves ALL sourced content!)
+            for dens in (1, 2):
+                cur_density = dens
+                actions_taken.append(f"density:->{dens}")
+                pages, html_out = _do_render(cur_md, cur_layout, cur_density)
                 miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
                 if miss["within_tolerance"] or miss["action"] != "tighten":
                     break
-        elif miss["action"] == "expand" and cur_layout != "flowing":
-            cur_layout = "flowing"
-            actions_taken.append("layout:compact->flowing")
-            pages, html_out = _do_render(cur_md, cur_layout)
-            miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
+            # Step 2: drop optional fluff layers or shift to multi-column layout if still over target
+            if not miss["within_tolerance"] and miss["action"] == "tighten":
+                for layer in DROP_ORDER:
+                    if layer == "tighten_spacing":
+                        if cur_layout == "flowing":
+                            cur_layout = "cheatsheet_2col"
+                            actions_taken.append("layout:flowing->cheatsheet_2col")
+                            pages, html_out = _do_render(cur_md, cur_layout, cur_density)
+                            miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
+                        if not miss["within_tolerance"] and miss["action"] == "tighten" and cur_layout == "cheatsheet_2col":
+                            cur_layout = "cheatsheet_3col"
+                            actions_taken.append("layout:cheatsheet_2col->cheatsheet_3col")
+                            pages, html_out = _do_render(cur_md, cur_layout, cur_density)
+                    else:
+                        nxt, changed = drop_one_optional_layer(cur_md, layer)
+                        if changed:
+                            cur_md = nxt
+                            actions_taken.append(f"drop:{layer}")
+                            pages, html_out = _do_render(cur_md, cur_layout, cur_density)
+                    miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
+                    if miss["within_tolerance"] or miss["action"] != "tighten":
+                        break
+        elif miss["action"] == "expand":
+            if cur_layout != "flowing":
+                cur_layout = "flowing"
+                actions_taken.append("layout:compact->flowing")
+                pages, html_out = _do_render(cur_md, cur_layout, cur_density)
+                miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
+            # Step 2: spacious editorial breathing room (density -1, zero filler words!)
+            if not miss["within_tolerance"] and miss["action"] == "expand":
+                cur_density = -1
+                actions_taken.append("density:->-1(spacious)")
+                pages, html_out = _do_render(cur_md, cur_layout, cur_density)
+                miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
 
     return cur_md, pages, html_out, {
         "target_pages": target_pages,
         "actual_pages": pages,
         "layout_used": cur_layout,
+        "density_used": cur_density,
         "within_15pct": bool(miss["within_tolerance"]),
         "delta_pages": pages - target_pages,
         "label": miss["summary"],
@@ -243,6 +263,14 @@ async def run_one_case(
     metrics["page_target_accuracy"] = round(max(0.0, 1.0 - abs(actual_pages - target_pages) / target_pages), 3)
     metrics["within_15pct"] = 1.0 if pg_info["within_15pct"] else 0.0
     metrics["s_per_page"] = round(elapsed_total / max(1, actual_pages), 3)
+    if "```python" in md_final.lower():
+        from backend.verify.sandbox import verify_python_snippets_in_markdown
+        py_reps = verify_python_snippets_in_markdown(md_final)
+        metrics["code_needs_library_count"] = sum(1 for r in py_reps if r.get("status") == "needs_library")
+        metrics["code_undefined_name_count"] = sum(len(r.get("undefined_names") or []) for r in py_reps)
+    else:
+        metrics["code_needs_library_count"] = 0
+        metrics["code_undefined_name_count"] = 0
 
     rec = {
         "config": cfg,

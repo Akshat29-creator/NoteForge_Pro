@@ -22,21 +22,30 @@ python scripts/make_rating_sheet.py --ingest rated.csv --key evals/rating_sheets
 - **Resource & timing metrics:** `latency_total_s`, `stage_timings` (per-stage latency), `tokens_per_sec`, and `peak_vram_mib`.
 - **Weak-evidence LLM judge:** `pairwise_judge_swapped()` in `evals/harness.py` runs both AB and BA orders with the local `qwen3.5:9b` model to detect position bias. Its output is explicitly marked weak evidence and never overrides deterministic hard metrics.
 
-## Latest Live Results (`qwen3.5:9b`, `evals/results/live_p7/`, Full Report: [`docs/phase7_report.md`](phase7_report.md))
+## Latest Live Results (`qwen3.5:9b`, Full Report: [`docs/phase7_report.md`](phase7_report.md))
 
-### Full-40 Paired (`N = 40` Identical Cases, Real Rendered PDFs)
-| Config | N | Format | Req Sec | Mermaid | Code | Grounded | Faith | Redund | Filler/100w | Rules/p | Lint | Page Acc | Within ±15% | s/case | s/page |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `single_shot_baseline` | 40 | 0.78 | 0.97 | 1.00 | 0.80 | 0.18 | 0.18 | 0.010 | 0.088 | 1.28 | 0.97 | 0.16 | 0.0% | 45.7s | 10.3s |
-| `staged_balanced` | 40 | 0.50 | 0.87 | 1.00 | 0.80 | 0.49 | 0.51 | 0.002 | 0.041 | 1.78 | 0.98 | 0.84 | 70.0% | 46.7s | 22.9s |
+### Full-40 Paired v2 (`evals/results/live_p7_full40_v2/paired_full40.json`, `N = 40` Identical Cases, Real PDFs)
+| Metric | Baseline | Balanced (v2) | Δ Mean | 95% CI (Δ) | Imp / Tie / Worse |
+| --- | ---: | ---: | ---: | ---: | :---: |
+| `format_valid` | 0.775 | **0.950** | `+0.175 *` | `[+0.020, +0.330]` | 9 / 29 / 2 |
+| `required_section_coverage` | 0.975 | **0.994** | `+0.019` | `[-0.008, +0.046]` | 4 / 35 / 1 |
+| `code_verify_pass_rate` | 0.800 | **0.883** | `+0.083` | `[-0.031, +0.198]` | 6 / 32 / 2 |
+| `fact_coverage` | **1.000** | 0.988 | `-0.013` | `[-0.037, +0.012]` | 0 / 39 / 1 |
+| `groundedness` | 0.176 | **0.437** | `+0.260 *` | `[+0.205, +0.316]` | 36 / 2 / 2 |
+| `faithfulness` | 0.176 | **0.452** | `+0.276 *` | `[+0.220, +0.331]` | 36 / 2 / 2 |
+| `redundancy` | 0.010 | **0.000** | `-0.010 *` | `[-0.018, -0.003]` | 10 / 30 / 0 |
+| `filler_per_100w` | 0.088 | **0.006** | `-0.082 *` | `[-0.103, -0.061]` | 34 / 5 / 1 |
+| `rule_violations_per_page` | 1.284 | **1.257** | `-0.026` | `[-0.311, +0.259]` | 20 / 4 / 16 |
+| `page_target_accuracy` | 0.158 | **0.971** | `+0.812 *` | `[+0.735, +0.890]` | 40 / 0 / 0 |
+| `within_15pct` | 0.000 | **0.925** | `+0.925 *` | `[+0.842, +1.008]` | 37 / 3 / 0 |
+| `latency_total_s` | **45.670** | 56.114 | `+10.444` | `[-0.879, +21.766]` | 11 / 0 / 29 |
+| `s_per_page` | **10.313** | 26.580 | `+16.267 *` | `[+14.071, +18.464]` | 0 / 0 / 40 |
 
-**Publish gate:** `FAIL` (driven by a deterministic trailing-newline bug in `extract_and_strip_fact_tags()` causing `16/40` glued code fences and `"very "` matching `"every "` — details and verdict in [`docs/phase7_report.md`](phase7_report.md)).
+> `*` = 95% paired confidence interval excludes 0. **Strict publish gate:** `FAIL` solely on `fact_coverage: 1.000 → 0.988` (1 case: `tbl_02_sorting_comparison_table`). All 7 CS modes met the ≥80% page-target goal (`85.7%`–`100.0%`). **`staged_thorough` is marked Experimental** (`~211 s/case`, `code_verify=0.25`, `redundancy=0.182` on 2 diagnostic cases; do not use as default).
 
-### Stratified 8-Case Subset (`N = 8` Identical Cases — Do NOT Mix With Full-40)
-- `single_shot_baseline`: `fmt=0.75`, `grd=0.19`, `within±15%=0.0%`, `38.0s/case`
-- `staged_fast` (`tldr_cands=1`): `fmt=1.00*` (paired glued-fence caveat), `grd=0.47`, `within±15%=75.0%`, `34.2s/case`
-- `staged_balanced` (`tldr_cands=3`): `fmt=0.25`, `grd=0.44`, `within±15%=50.0%`, `45.3s/case`
-- `staged_thorough` (`think=true`): `0/8` completed (5/5 attempted cases hit 120 s `ReadTimeout`)
+### Earlier Pre-Fix Full-40 & Subset Notes (Historical)
+- Pre-fix `staged_balanced` (`evals/results/live_p7/summary_full40.json`): `format_valid=0.50`, `groundedness=0.49`, `within±15%=70.0%`.
+- `staged_fast` 8-case subset (`tldr_cands=1`, synthetic-free live): `34.2 s/case`, `within±15%=75.0%` (not directly comparable to full-40 means).
 
 ## 40-Case Golden Mock Progression — Synthetic, Pipeline Checks Only (`evals/results/phase6_after.md`)
 > **Note:** Mock runs use `mock_generate_for_case()` and are **synthetic, pipeline checks only** — they do not measure LLM prose quality. Judge quality only from live `qwen3.5:9b` runs below.

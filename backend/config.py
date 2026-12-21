@@ -65,8 +65,9 @@ SPEED_PRESETS: dict[SpeedPreset, dict[str, Any]] = {
         "generate_images": False,
     },
     SpeedPreset.THOROUGH: {
-        "label": "Thorough",
-        "description": "Best text quality. Verify ON, Polish ON, Deep Think enabled for Plan/Verify.",
+        "label": "Thorough (Experimental)",
+        "description": "Experimental — enables Think on Plan/Critique + Polish. Much slower (~3.5 min/topic) and currently scores lower than Balanced on code verification and redundancy.",
+        "experimental": True,
         "verify_enabled": True,
         "polish_enabled": True,
         "deep_think_allowed": True,

@@ -11,24 +11,24 @@ import math
 import re
 from typing import Any
 
-# Effective prose words per A4 content page (excluding cover/TOC) for each layout
+# Effective prose words per A4 content page (recalibrated from real post-fix Codex A4 PDF renders)
 PROSE_WORDS_PER_PAGE: dict[str, int] = {
-    "flowing": 290,
-    "cornell": 225,
-    "cheatsheet_2col": 430,
-    "cheatsheet_3col": 540,
-    "interview_card": 340,
+    "flowing": 365,
+    "cornell": 280,
+    "cheatsheet_2col": 500,
+    "cheatsheet_3col": 620,
+    "interview_card": 390,
 }
 
-# Page fraction consumed by each non-prose element (calibrated against A4 CSS)
+# Page fraction consumed by each non-prose element (calibrated against live Codex A4 PDFs)
 ELEMENT_PAGE_COSTS: dict[str, float] = {
-    "code": 0.28,       # typical 12-18 line syntax-highlighted block with chrome
-    "diagram": 0.34,    # Mermaid SVG / recursion tree / flowchart
-    "table": 0.20,      # 4-6 row comparison/complexity table
-    "formula": 0.08,    # display KaTeX block with symbol definitions
-    "callout": 0.14,    # boxed callout (margin + padding)
-    "image": 0.32,      # centered illustration at 55-65% width + caption
-    "heading": 0.06,    # H2 heading + section spacing
+    "code": 0.23,       # typical 12-18 line syntax-highlighted block with chrome
+    "diagram": 0.28,    # Mermaid SVG / recursion tree / flowchart
+    "table": 0.16,      # 4-6 row comparison/complexity table
+    "formula": 0.06,    # display KaTeX block with symbol definitions
+    "callout": 0.10,    # boxed callout (margin + padding)
+    "image": 0.30,      # centered illustration at 55-65% width + caption
+    "heading": 0.05,    # H2 heading + section spacing
 }
 
 
