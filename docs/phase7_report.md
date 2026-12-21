@@ -204,3 +204,40 @@ Source: `evals/results/live_p7_full40_v2/paired_full40.{md,json}`. All fixes fro
 
 ### Ready for Merge Decision (Awaiting Approval — Not Merged, Not Pushed)
 - **Keep Phases 1–5 + Phase 7 v2** (`staged_balanced` default). Recommend keeping `feature/quality-upgrade` unmerged until you approve merging with the documented `fact_coverage` (`-0.013`, n=1 case, non-significant) and `s_per_page` (`+16.3 s/p`) trade-offs.
+
+---
+
+## 10. Phase 8 Pre-Merge Frozen Audit (Commit `b7e00b9`, Code Frozen Before Runs)
+
+### 10.1 Frozen 40-Case Golden Sweep (`evals/results/live_p8_frozen40/paired_full40.{md,json}`)
+**Strict zero-tolerance publish gate vs `single_shot_baseline`:** **`PASS`** (zero regressions across all gating metrics).
+
+- `format_valid`: `0.775 → 0.975` (`+0.200 *`, CI `[+0.056, +0.344]`, `9/30/1`; only `edge_01_currency_vs_math` table col `3 vs 4`)
+- `required_section_coverage`: `0.975 → 1.000` (`+0.025 *`, `4/36/0`)
+- `fact_coverage`: `1.000 → 1.000` (`0/40/0` — `tbl_02` fixed!)
+- `code_verify_pass_rate`: `0.800 → 0.887` (`+0.087`, CI `[-0.017, +0.192]`, `5/33/2`; `code_02` fixed `0.0 → 1.0`)
+- `groundedness`: `0.176 → 0.412` (`+0.236 *`), `faithfulness`: `0.176 → 0.432` (`+0.256 *`)
+- `redundancy`: `0.010 → 0.000` (`-0.010 *`), `filler_per_100w`: `0.088 → 0.000` (`-0.088 *`)
+- `rule_violations_per_page`: `1.284 → 0.888` (`-0.396 *`, CI `[-0.688, -0.103]`, `25/2/13`)
+- `within_15pct` (golden): `0.000 → 0.800` (`32/40`; 7 over at `3/2p` or `2/1p`, 1 under `long_01` `5/6p`)
+- `s_per_page`: `10.313 → 25.845` (`+15.532 *`)
+
+Target defect fixes verified live: `tbl_02` (`2/2p`, `fmt=1`, `fact_cov=1.0`, `code=1.0`), `dsa_04` (`2/2p`, `fmt=1`, `req=1.0`, `code=1.0`), `code_02` (`fmt=1`, `code=1.0`, `undef=0`, `3/2p`), `long_02` (`6/6p`, `fmt=1`, `fact_cov=1.0`, table clean).
+
+### 10.2 Unseen 11-Case Hold-Out Set (`evals/results/live_p8_holdout_all/paired_holdout11.{md,json}`)
+- **7 synthetic disjoint topics** (`evals/holdout/`): `6/7` (`85.7%`) within `±15%` (`ho_02` `3/2p`; baseline `0/7`).
+- **4 real-notes cases** (`evals/holdout/real/`, `real_01_dijkstra` swapped to `real_01_topological_sort` due to golden `dsa_05_dijkstra` overlap): `3/4` (`75.0%`) within `±15%` (`real_01` `4/3p`; baseline `0/4`).
+- **Combined hold-out page accuracy (`README.md` figure):** **`0.0%` baseline → `81.8%` (`9/11`) `staged_balanced`**.
+- **Strict hold-out publish gate (`N = 11`):** **`FAIL`** — `layout_lint_score: 0.968 → 0.955 (-0.013)`, `redundancy: 0.006 → 0.010 (+0.004)`, `rule_violations_per_page: 0.561 → 0.720 (+0.159)`. Also `latency_total_s: 47.709 → 65.470 (+17.761 *)`, `s_per_page: 9.540 → 27.342 (+17.802 *)`.
+- **`real_01..real_04` `must_include` audit:** `29/35` found (`real_01`: `7/8`, `real_02`: `10/10`, `real_03`: `8/9`, `real_04`: `4/8`), `must_not_include`: `0/7` violations.
+
+### 10.3 Metric Bias Check (Tag-Independent Lexical Matchers, `N = 40`)
+`stop_filtered_mean`: `0.209 → 0.353 (+0.144)` · `stop_filtered_ge35`: `0.191 → 0.444 (+0.252)` · `bigram_hit`: `0.332 → 0.571 (+0.240)` · `doc_tok_precision`: `0.067 → 0.164 (+0.097)` · `doc_tok_recall`: `0.779 → 0.875 (+0.097)`. Gap holds independently of `{fN}` tags.
+
+### 10.4 Rules Engine Re-Tuning (Before → After Across 40 Outputs)
+`S2`: `132 → 44` · `M1`: `36 (error) → 12 (warn)` · `Y1`: `32 → 16` · `S3`: `19 → 0` · `S1`: `8 → 2` · `C6`: `4 → 0` · `S5`: `2 → 0` · `L10`: `20 → 18` · `T1`: `17 → 30` · `M2`: `10 → 10` · `C2`: `4 → 4` · `L2`: `1 → 1`.
+
+### 10.5 Sandbox Security, API Call Path & Verification
+- **Sandbox (`backend/verify/sandbox.py`):** AST blocklist + clean env (zero secrets) + stripped `numpy` I/O/`ctypeslib` + `sys.addaudithook()` + Linux `RLIMIT_NOFILE=(0,0)`, `RLIMIT_FSIZE=0`, `RLIMIT_CORE=0`, `RLIMIT_CPU`, `RLIMIT_DATA` (+ Windows Job Object). Verified `24/24` tests in `tests/unit/test_sandbox_security.py` including runtime-only bypass tests and `tests/fixtures/prompt_injection_env_exfil.yaml`.
+- **Shared API call path:** `POST /api/pipeline/run` (`backend/api/pg_studio_routes.py`) → `run_staged_pipeline()` → `backend/pdf/page_fit.py::fit_markdown_and_render_pdf()` (exact same function as `evals/run_live_p7.py`). Verified by `tests/integration/test_pipeline_page_fit_api.py`.
+- **Isolated suite:** `3 passed` integration (`3.18s`), `203 passed, 1 skipped` unit (`80.36s`), visual regression `15/15 PASS` (`all_min_font_ge_8: true`).

@@ -22,30 +22,41 @@ python scripts/make_rating_sheet.py --ingest rated.csv --key evals/rating_sheets
 - **Resource & timing metrics:** `latency_total_s`, `stage_timings` (per-stage latency), `tokens_per_sec`, and `peak_vram_mib`.
 - **Weak-evidence LLM judge:** `pairwise_judge_swapped()` in `evals/harness.py` runs both AB and BA orders with the local `qwen3.5:9b` model to detect position bias. Its output is explicitly marked weak evidence and never overrides deterministic hard metrics.
 
-## Latest Live Results (`qwen3.5:9b`, Full Report: [`docs/phase7_report.md`](phase7_report.md))
+## Latest Live Results (`qwen3.5:9b`, Commit `b7e00b9`, Full Report: [`docs/phase7_report.md`](phase7_report.md))
 
-### Full-40 Paired v2 (`evals/results/live_p7_full40_v2/paired_full40.json`, `N = 40` Identical Cases, Real PDFs)
-| Metric | Baseline | Balanced (v2) | Δ Mean | 95% CI (Δ) | Imp / Tie / Worse |
+### Frozen 40-Case Golden Sweep (`evals/results/live_p8_frozen40/paired_full40.json`, `N = 40`)
+**Strict zero-tolerance publish gate:** **`PASS`** (zero regressions vs `single_shot_baseline`).
+
+| Metric | Baseline | Balanced (Frozen P8) | Δ Mean | 95% CI (Δ) | Imp / Tie / Worse |
 | --- | ---: | ---: | ---: | ---: | :---: |
-| `format_valid` | 0.775 | **0.950** | `+0.175 *` | `[+0.020, +0.330]` | 9 / 29 / 2 |
-| `required_section_coverage` | 0.975 | **0.994** | `+0.019` | `[-0.008, +0.046]` | 4 / 35 / 1 |
-| `code_verify_pass_rate` | 0.800 | **0.883** | `+0.083` | `[-0.031, +0.198]` | 6 / 32 / 2 |
-| `fact_coverage` | **1.000** | 0.988 | `-0.013` | `[-0.037, +0.012]` | 0 / 39 / 1 |
-| `groundedness` | 0.176 | **0.437** | `+0.260 *` | `[+0.205, +0.316]` | 36 / 2 / 2 |
-| `faithfulness` | 0.176 | **0.452** | `+0.276 *` | `[+0.220, +0.331]` | 36 / 2 / 2 |
+| `format_valid` | 0.775 | **0.975** | `+0.200 *` | `[+0.056, +0.344]` | 9 / 30 / 1 |
+| `required_section_coverage` | 0.975 | **1.000** | `+0.025 *` | `[+0.001, +0.049]` | 4 / 36 / 0 |
+| `code_verify_pass_rate` | 0.800 | **0.887** | `+0.087` | `[-0.017, +0.192]` | 5 / 33 / 2 |
+| `fact_coverage` | 1.000 | **1.000** | `+0.000` | `[+0.000, +0.000]` | 0 / 40 / 0 |
+| `groundedness` | 0.176 | **0.412** | `+0.236 *` | `[+0.171, +0.300]` | 34 / 2 / 4 |
+| `faithfulness` | 0.176 | **0.432** | `+0.256 *` | `[+0.190, +0.322]` | 34 / 1 / 5 |
 | `redundancy` | 0.010 | **0.000** | `-0.010 *` | `[-0.018, -0.003]` | 10 / 30 / 0 |
-| `filler_per_100w` | 0.088 | **0.006** | `-0.082 *` | `[-0.103, -0.061]` | 34 / 5 / 1 |
-| `rule_violations_per_page` | 1.284 | **1.257** | `-0.026` | `[-0.311, +0.259]` | 20 / 4 / 16 |
-| `page_target_accuracy` | 0.158 | **0.971** | `+0.812 *` | `[+0.735, +0.890]` | 40 / 0 / 0 |
-| `within_15pct` | 0.000 | **0.925** | `+0.925 *` | `[+0.842, +1.008]` | 37 / 3 / 0 |
-| `latency_total_s` | **45.670** | 56.114 | `+10.444` | `[-0.879, +21.766]` | 11 / 0 / 29 |
-| `s_per_page` | **10.313** | 26.580 | `+16.267 *` | `[+14.071, +18.464]` | 0 / 0 / 40 |
+| `filler_per_100w` | 0.088 | **0.000** | `-0.088 *` | `[-0.105, -0.071]` | 35 / 5 / 0 |
+| `rule_violations_per_page` | 1.284 | **0.888** | `-0.396 *` | `[-0.688, -0.103]` | 25 / 2 / 13 |
+| `layout_lint_score` | 0.974 | **0.976** | `+0.002` | `[-0.011, +0.016]` | 12 / 18 / 10 |
+| `page_target_accuracy` | 0.158 | **0.896** | `+0.738 *` | `[+0.630, +0.845]` | 36 / 4 / 0 |
+| `within_15pct` (golden) | 0.000 | **0.800** | `+0.800 *` | `[+0.674, +0.926]` | 32 / 8 / 0 |
+| `latency_total_s` | **45.670** | 55.326 | `+9.656` | `[-0.046, +19.358]` | 14 / 0 / 26 |
+| `s_per_page` | **10.313** | 25.845 | `+15.532 *` | `[+13.301, +17.762]` | 0 / 0 / 40 |
 
-> `*` = 95% paired confidence interval excludes 0. **Strict publish gate:** `FAIL` solely on `fact_coverage: 1.000 → 0.988` (1 case: `tbl_02_sorting_comparison_table`). All 7 CS modes met the ≥80% page-target goal (`85.7%`–`100.0%`). **`staged_thorough` is marked Experimental** (`~211 s/case`, `code_verify=0.25`, `redundancy=0.182` on 2 diagnostic cases; do not use as default).
+### Unseen 11-Case Hold-Out Set (`evals/results/live_p8_holdout_all/paired_holdout11.json`, `N = 11`)
+- **7 synthetic disjoint topics + 4 real notes** (disjoint from golden; `real_01_dijkstra` swapped to `real_01_topological_sort`).
+- **Page accuracy (`±15%`, README figure):** `0.0%` baseline → **`81.8%` (`9/11`)** `staged_balanced` (synthetic `6/7 = 85.7%`, real `3/4 = 75.0%`).
+- **Strict hold-out publish gate:** **`FAIL`** — `layout_lint_score: 0.968 → 0.955 (-0.013)`, `redundancy: 0.006 → 0.010 (+0.004)`, `rule_violations_per_page: 0.561 → 0.720 (+0.159)`.
+- **`real_01..real_04` `must_include`:** `29/35` found; `must_not_include`: `0/7` violations.
+- **`staged_thorough` is marked Experimental** (`~211 s/case`, `code_verify=0.25`, `redundancy=0.182` on 2 diagnostic cases; do not use as default).
+
+### Earlier Full-40 Paired v2 (`evals/results/live_p7_full40_v2/paired_full40.json`, Historical)
+- Pre-freeze v2 hit `within_15pct = 92.5%` (`37/40`), `format_valid = 0.950`, `fact_coverage = 0.988` (strict gate failed on 1 case: `tbl_02_sorting_comparison_table`).
 
 ### Earlier Pre-Fix Full-40 & Subset Notes (Historical)
 - Pre-fix `staged_balanced` (`evals/results/live_p7/summary_full40.json`): `format_valid=0.50`, `groundedness=0.49`, `within±15%=70.0%`.
-- `staged_fast` 8-case subset (`tldr_cands=1`, synthetic-free live): `34.2 s/case`, `within±15%=75.0%` (not directly comparable to full-40 means).
+- `staged_fast` 8-case subset (`tldr_cands=1`, live): `34.2 s/case`, `within±15%=75.0%` (not directly comparable to full-40 means).
 
 ## 40-Case Golden Mock Progression — Synthetic, Pipeline Checks Only (`evals/results/phase6_after.md`)
 > **Note:** Mock runs use `mock_generate_for_case()` and are **synthetic, pipeline checks only** — they do not measure LLM prose quality. Judge quality only from live `qwen3.5:9b` runs below.
