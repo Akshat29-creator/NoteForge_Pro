@@ -46,10 +46,15 @@ python scripts/make_rating_sheet.py --ingest rated.csv --key evals/rating_sheets
 
 ### Unseen 11-Case Hold-Out Set (`evals/results/live_p8_holdout_all/paired_holdout11.json`, `N = 11`)
 - **7 synthetic disjoint topics + 4 real notes** (disjoint from golden; `real_01_dijkstra` swapped to `real_01_topological_sort`).
-- **Page accuracy (`±15%`, README figure):** `0.0%` baseline → **`81.8%` (`9/11`)** `staged_balanced` (synthetic `6/7 = 85.7%`, real `3/4 = 75.0%`).
-- **Strict hold-out publish gate:** **`FAIL`** — `layout_lint_score: 0.968 → 0.955 (-0.013)`, `redundancy: 0.006 → 0.010 (+0.004)`, `rule_violations_per_page: 0.561 → 0.720 (+0.159)`.
-- **`real_01..real_04` `must_include`:** `29/35` found; `must_not_include`: `0/7` violations.
+- **Page accuracy (`±15%`, README figure):** `0 of 11` (`0.0%`) baseline → **`9 of 11` (`81.8%`)** `staged_balanced` (synthetic `6 of 7` / `85.7%`, real `3 of 4` / `75.0%`).
+- **`real_01..real_04` `must_include`:** `29 of 35` found; `must_not_include`: `0 of 7` violations.
 - **`staged_thorough` is marked Experimental** (`~211 s/case`, `code_verify=0.25`, `redundancy=0.182` on 2 diagnostic cases; do not use as default).
+
+### Known gate exceptions
+The strict zero-tolerance publish gate (`check_publish_gate()`) is **unchanged**. While the frozen 40-case golden sweep passed, the `v0.2.0-rc1` unseen hold-out run (`N = 11`, `evals/results/live_p8_holdout_all/paired_holdout11.json`) **failed** on three small regressions accepted temporarily for local RC merge:
+- `layout_lint_score`: `0.968 → 0.955` (`-0.013`, `N = 11`)
+- `redundancy`: `0.006 → 0.010` (`+0.004`, `N = 11`)
+- `rule_violations_per_page`: `0.561 → 0.720` (`+0.159`, `N = 11`; note baseline was scored before the Phase 8 rules re-tune — re-scored baseline delta tracked in `fix/quality-round2`)
 
 ### Earlier Full-40 Paired v2 (`evals/results/live_p7_full40_v2/paired_full40.json`, Historical)
 - Pre-freeze v2 hit `within_15pct = 92.5%` (`37/40`), `format_valid = 0.950`, `fact_coverage = 0.988` (strict gate failed on 1 case: `tbl_02_sorting_comparison_table`).
