@@ -1,0 +1,36 @@
+id: tbl_01_sql_vs_nosql_matrix
+category: tables_heavy
+mode_id: cs_hld
+target_pages: 2
+title: SQL vs NoSQL Decision Matrix
+source_text: '| Dimension | PostgreSQL | MongoDB | Redis |
+
+  | --- | --- | --- | --- |
+
+  | Model | Relational | Document | Key-Value |
+
+  | ACID | Full multi-row | Multi-doc optional | Single-key atomic |
+
+  | Scaling | Vertical + sharding | Native sharding | Hash-slot cluster |
+
+  | Typical Read Latency | 1-10 ms | 2-15 ms | < 1 ms |
+
+  Choose PostgreSQL for joins and financial integrity, MongoDB for flexible nested
+  schemas, Redis for hot caches.'
+expected_sections:
+- Overview
+- Comparison
+- Trade-offs
+- When to Use
+expected_terms:
+- PostgreSQL
+- MongoDB
+- Redis
+- ACID
+- sharding
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: Which store gives under 1 ms read latency?
+  must_contain: Redis

@@ -1,0 +1,27 @@
+id: mml_02_bayes_theorem
+category: math_ml
+mode_id: cs_math_ml
+target_pages: 2
+title: Bayes Theorem and Naive Bayes
+source_text: 'Bayes theorem updates prior belief P(A) after observing evidence B:
+
+  $$P(A \mid B) = \frac{P(B \mid A) P(A)}{P(B)}$$
+
+  Naive Bayes assumes conditional independence across features given the class label
+  y. Laplace smoothing adds alpha=1 to avoid zero probabilities for unseen words.'
+expected_sections:
+- Intuition
+- Formulas
+- Example
+- Pitfalls
+expected_terms:
+- prior
+- posterior
+- independence
+- Laplace
+expect_code: false
+expect_mermaid: false
+expect_katex: true
+retrieval_queries:
+- query: Why use Laplace smoothing?
+  must_contain: zero

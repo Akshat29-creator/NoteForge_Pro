@@ -350,13 +350,19 @@ Measured on `RTX 5060 Laptop GPU (8151 MiB VRAM), 31.3 GB RAM, Windows`:
 
 ## Quality and evaluation
 
-Latest mock run across `24`<!-- src: evals/results/eval_report.md --> golden cases (DSA, AI/ML, system design, CS theory, noisy OCR, Hinglish):
+> **Synthetic check only:** The table below runs a deterministic mock generator (`mock_generate_for_case`) across `40`<!-- src: evals/results/phase6_after.md --> golden cases. Mock runs are **synthetic, pipeline checks only** — they test schema/Mermaid/code/retrieval plumbing, not LLM writing quality. Real `qwen3.5:9b` quality results appear under **Live A/B** below and in [`docs/evaluation.md`](docs/evaluation.md).
 
-| Run ID | Prompt | Model | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `mock_20261220_122114` | `v2.0.0` | `qwen3.5:9b (mock)` | 24<!-- src: evals/results/eval_report.md --> | 1.00<!-- src: evals/results/eval_report.md --> | 1.00<!-- src: evals/results/eval_report.md --> | 1.00<!-- src: evals/results/eval_report.md --> | 0.58<!-- src: evals/results/eval_report.md --> | 0.69<!-- src: evals/results/eval_report.md --> | 0.96<!-- src: evals/results/eval_report.md --> |
+| Run ID | Prompt | Model | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 | Rules/p | C3 OK | Quiz OK |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `mock_20261221_041149` | `v2.6.0-p6-evals` | `qwen3.5:9b (mock — synthetic)` | 40<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 0.52<!-- src: evals/results/phase6_after.md --> | 0.70<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 2.73<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> |
 
-Live 1-case A/B (`dsa_binary_search`, `qwen3.5:9b`): `redundancy` dropped `0.048`<!-- src: evals/results/ab_20261220_115657.json --> → `0.0`<!-- src: evals/results/ab_20261220_115657.json -->, while `groundedness` moved `0.833`<!-- src: evals/results/ab_20261220_115657.json --> → `0.81`<!-- src: evals/results/ab_20261220_115657.json --> (`publish gate: FAIL` on that single case). Full methodology & weak spots: [`docs/evaluation.md`](docs/evaluation.md).
+**Live 40-case frozen eval + 11-case unseen hold-out (`qwen3.5:9b`, commit `b7e00b9`, [`docs/phase7_report.md`](docs/phase7_report.md)):** across `40` identical frozen golden cases (`evals/results/live_p8_frozen40/paired_full40.json`), `staged_balanced` **passed the strict zero-tolerance publish gate** vs `single_shot_baseline` (95% paired CI excludes 0 on `format_valid` `0.775`<!-- src: evals/results/live_p8_frozen40/paired_full40.json --> → `0.975`<!-- src: evals/results/live_p8_frozen40/paired_full40.json -->, `required_section_coverage` `0.975`<!-- src: evals/results/live_p8_frozen40/paired_full40.json --> → `1.000`<!-- src: evals/results/live_p8_frozen40/paired_full40.json -->, `groundedness` `0.176`<!-- src: evals/results/live_p8_frozen40/paired_full40.json --> → `0.412`<!-- src: evals/results/live_p8_frozen40/paired_full40.json -->, `faithfulness` `0.176`<!-- src: evals/results/live_p8_frozen40/paired_full40.json --> → `0.432`<!-- src: evals/results/live_p8_frozen40/paired_full40.json -->, `redundancy` `0.010`<!-- src: evals/results/live_p8_frozen40/paired_full40.json --> → `0.000`<!-- src: evals/results/live_p8_frozen40/paired_full40.json -->, `filler_per_100w` `0.088`<!-- src: evals/results/live_p8_frozen40/paired_full40.json --> → `0.000`<!-- src: evals/results/live_p8_frozen40/paired_full40.json -->, and `rule_violations_per_page` `1.284`<!-- src: evals/results/live_p8_frozen40/paired_full40.json --> → `0.888`<!-- src: evals/results/live_p8_frozen40/paired_full40.json -->; `fact_coverage` `1.000`<!-- src: evals/results/live_p8_frozen40/paired_full40.json -->). **Unseen hold-out page accuracy (±15%, `N = 11`: 7 new topics + 4 real notes, `evals/results/live_p8_holdout_all/paired_holdout11.json`):** `0 of 11` (`0.000`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json -->) baseline → **`9 of 11`** (`0.818`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json -->) `staged_balanced` (synthetic `6 of 7`, real `3 of 4`). Trade-off: `s_per_page` rose `9.540`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json --> → `27.342`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json --> on hold-out (`10.313`<!-- src: evals/results/live_p8_frozen40/paired_full40.json --> → `25.845`<!-- src: evals/results/live_p8_frozen40/paired_full40.json --> on golden). **`staged_thorough` is Experimental** (slow `~3.5 min/case`, lower diagnostic scores; `staged_balanced` is recommended).
+
+**Known gate exceptions (`v0.2.0-rc1`, hold-out `N = 11`, gate unchanged):** while the 40-case golden gate passed, the unseen 11-case hold-out strict gate **failed** on `layout_lint_score` (`0.968`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json --> → `0.955`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json -->, `-0.013`), `redundancy` (`0.006`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json --> → `0.010`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json -->, `+0.004`), and `rule_violations_per_page` (`0.561`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json --> → `0.720`<!-- src: evals/results/live_p8_holdout_all/paired_holdout11.json -->, `+0.159`). Full report & audit: [`docs/phase7_report.md`](docs/phase7_report.md) &middot; [`docs/evaluation.md`](docs/evaluation.md).
+
+**Live in UI (`DocumentPanel`):** `Quality` report (34 rules, Accept/Ignore, auto-fix), `Figures` panel controls (ledger, lock, resize, replace), `Study` tab (Study Pack, Practice Quiz, SM-2 Review + Anki CSV, Merge with locked-block diff, Fact-Check, Compare & Batch, Style Presets), and `Export PDF` → `Slides (.pptx)`. **Not yet available in UI:** Cross-Doc Q&A panel, Learning Path view, handwriting OCR crop-correction UI, and local TTS audio summary.
+
+Quality & study subsystem docs: [`docs/rules.md`](docs/rules.md) &middot; [`docs/summarization.md`](docs/summarization.md) &middot; [`docs/typography.md`](docs/typography.md) &middot; [`docs/images.md`](docs/images.md) &middot; [`docs/study_features.md`](docs/study_features.md).
 
 ---
 
@@ -402,7 +408,7 @@ NoteForge_Pro/
 ├── prompts/       # Versioned Markdown prompts (_core, stages, cs, examples)
 ├── config/        # Tunable YAML configs (length, design_rules, image_policy, sampling, site)
 ├── themes/        # Base PDF stylesheet tokens
-├── evals/         # 24 golden eval cases and comparison runner
+├── evals/         # 40 golden eval cases, failure catalog, and comparison runner
 ├── benchmarks/    # Measured hardware, PDF render, LLM latency, and Docker idle snapshots
 ├── docker/        # Caddyfile, postgres role init, backup script, observability stack
 ├── scripts/       # init_env, reset_all, make_diagrams, make_readme_assets, check_readme
@@ -420,7 +426,7 @@ Run the full isolated test suite (creates and drops `noteforge_test`, `noteforge
 docker compose --profile test run --rm test-runner
 ```
 
-Latest verified post-cleanup run: **`1` integration test passed** and **`106` unit tests passed, `1` skipped, `0` failed** (`test_sanitizer_fixes_all_real_db_mermaid_blocks` skips when `documents` has no Mermaid blocks). CI workflow lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); README integrity check runs via `python scripts/check_readme.py`.
+Latest verified isolated run: **`2` integration tests passed** and **`169` unit tests passed, `1` skipped, `0` failed** (`test_sanitizer_fixes_all_real_db_mermaid_blocks` skips when `documents` has no Mermaid blocks). CI workflow lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); README integrity check runs via `python scripts/check_readme.py`.
 
 ---
 
@@ -432,7 +438,7 @@ Latest verified post-cleanup run: **`1` integration test passed** and **`106` un
 - [x] Keep-admin `reset_all.py` with mandatory `pg_dump` + MinIO manifest backups
 - [x] Isolated `test-runner` Compose profile with live-DB abort guard
 - [x] GitHub Actions CI green on `main` (Ruff, Mypy, offline unit tests + Chromium, mock evals, frontend builds, Hadolint, Gitleaks, Trivy, SBOM)
-- [ ] Expand live Ollama A/B evaluations from 1 case to all 24 golden cases
+- [ ] Expand live Ollama A/B evaluations from 1 case to all 40 golden cases and measure `thorough` preset live latency
 - [ ] Capture Admin Console `Admins`, `Logs`, `Models`, and `Queue` demo screenshots after fixing route nav selectors
 - [ ] Optional `faster-whisper` local lecture transcription integration (currently disabled stub)
 

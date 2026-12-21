@@ -1,0 +1,26 @@
+id: ho_04_dbscan_density
+category: holdout_ml
+mode_id: cs_aiml
+target_pages: 2
+title: DBSCAN Density-Based Clustering
+source_text: |
+  DBSCAN discovers arbitrarily shaped clusters without specifying k upfront using two
+  parameters: eps (neighborhood radius) and min_samples (minimum points within eps).
+  A core point has at least min_samples neighbors in its eps-ball; a border point lies
+  within eps of a core point but has fewer neighbors; noise points belong to no cluster.
+  Clusters expand greedily from core points via density reachability. Time complexity is
+  O(n log n) with a spatial index (k-d tree / ball tree) or O(n^2) brute force. DBSCAN
+  handles outliers natively, but struggles when cluster densities vary sharply across the
+  dataset or in high-dimensional spaces where distances concentrate.
+expected_sections:
+  - Intuition
+  - Algorithm
+  - Evaluation
+  - Pitfalls
+expected_terms:
+  - eps
+  - core point
+  - noise
+expect_code: false
+expect_mermaid: false
+expect_katex: false

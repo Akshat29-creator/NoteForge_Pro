@@ -1,0 +1,26 @@
+id: ho_02_union_find_dsu
+category: holdout_dsa
+mode_id: cs_dsa
+target_pages: 2
+title: Disjoint Set Union (Union-Find)
+source_text: |
+  Disjoint Set Union (DSU) maintains partitioned sets supporting find(x) and union(x, y).
+  Two optimizations keep operations nearly constant time: path compression flattens parent
+  pointers during find(x), and union by rank/size attaches the shallower tree under the
+  deeper root. Together they achieve amortized O(alpha(n)) time per operation, where
+  alpha is the inverse Ackermann function (<= 4 for practical n). DSU is central to
+  Kruskal's minimum spanning tree algorithm, cycle detection in undirected graphs, and
+  connected-component counting. It does not support edge deletion directly without rollback
+  stacks or offline link-cut trees.
+expected_sections:
+  - Intuition
+  - Algorithm
+  - Code
+  - Complexity
+expected_terms:
+  - path compression
+  - union by rank
+  - Ackermann
+expect_code: true
+expect_mermaid: false
+expect_katex: false

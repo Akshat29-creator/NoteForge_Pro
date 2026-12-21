@@ -39,9 +39,13 @@ def lookup_cached_png(cache_dir: Path, cache_key: str) -> bytes | None:
     return None
 
 
-def store_cached_png(cache_dir: Path, cache_key: str, png_bytes: bytes) -> Path:
+def store_cached_png(cache_dir: Path, cache_key: str, png_bytes: bytes, *, metadata: dict[str, Any] | None = None) -> Path:
     cache_dir.mkdir(parents=True, exist_ok=True)
     p = cache_dir / f"{cache_key}.png"
+    if metadata:
+        from backend.visuals.metadata import embed_png_metadata
+
+        png_bytes = embed_png_metadata(png_bytes, metadata)
     p.write_bytes(png_bytes)
     return p
 
@@ -187,7 +191,7 @@ async def run_batch_image_generation(
     wf_stub = build_flux2_klein_workflow("stub", {}, width=960, height=640, steps=4, seed=1)
     wf_hash = compute_workflow_hash(wf_stub)
     is_thorough = speed_preset.lower() == "thorough"
-    qc_cfg = {}
+    qc_cfg: dict[str, Any] = {}
 
     for slot in slots:
         sid = slot["id"]

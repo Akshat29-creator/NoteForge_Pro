@@ -10,6 +10,7 @@ import numpy as np
 import pypdfium2 as pdfium
 from pdfminer.high_level import extract_pages
 from pdfminer.layout import (
+    LTChar,
     LTCurve,
     LTFigure,
     LTImage,
@@ -17,15 +18,27 @@ from pdfminer.layout import (
     LTRect,
     LTTextBox,
     LTTextContainer,
+    LTTextLine,
 )
 from pypdf import PdfReader
 
 
-def _extract_layout_items(lt_page: Any, page_h: float) -> tuple[list[tuple[float, float, float, float, str]], list[dict[str, tuple[float, float, float, float]]], int]:
-    """Walk pdfminer.six LTPage recursively and return (text_blocks, imgs_info, drawings_count) in top-down coords."""
+def _extract_layout_items(lt_page: Any, page_h: float) -> tuple[list[tuple[float, float, float, float, str]], list[dict[str, tuple[float, float, float, float]]], int, float | None]:
+    """Walk pdfminer.six LTPage recursively and return (text_blocks, imgs_info, drawings_count, min_font_pt)."""
     blocks: list[tuple[float, float, float, float, str]] = []
     imgs_info: list[dict[str, tuple[float, float, float, float]]] = []
     drawings = 0
+    min_font_pt: float | None = None
+
+    def _scan_chars(container: Any) -> None:
+        nonlocal min_font_pt
+        for ch in container:
+            if isinstance(ch, LTChar) and ch.get_text().strip():
+                sz = float(ch.size)
+                if sz > 0.5 and (min_font_pt is None or sz < min_font_pt):
+                    min_font_pt = sz
+            elif isinstance(ch, LTTextLine):
+                _scan_chars(ch)
 
     def _walk(obj: Any) -> None:
         nonlocal drawings
@@ -33,6 +46,8 @@ def _extract_layout_items(lt_page: Any, page_h: float) -> tuple[list[tuple[float
             txt = obj.get_text() or ""
             x0, y0, x1, y1 = obj.bbox
             blocks.append((float(x0), float(page_h - y1), float(x1), float(page_h - y0), txt))
+            if len(txt.strip()) >= 4:
+                _scan_chars(obj)
             return
         if isinstance(obj, LTImage):
             x0, y0, x1, y1 = obj.bbox
@@ -51,7 +66,7 @@ def _extract_layout_items(lt_page: Any, page_h: float) -> tuple[list[tuple[float
 
     for el in lt_page:
         _walk(el)
-    return blocks, imgs_info, drawings
+    return blocks, imgs_info, drawings, min_font_pt
 
 
 def _count_page_fonts(page: Any) -> int:
@@ -126,6 +141,7 @@ def lint_pdf(
         "images_near_sections": True,
         "fonts_embedded": True,
         "bookmarks_present": True,
+        "min_font_size_ok": True,
         "contrast_aa": contrast_passed,
         "page_count_matches": True,
     }
@@ -168,6 +184,8 @@ def lint_pdf(
     overflow_pages: list[int] = []
     content_box_pages: list[int] = []
     orphan_pages: list[int] = []
+    small_font_pages: list[int] = []
+    min_font_seen: float | None = None
     page_texts_low: list[str] = []
     page_has_img: list[bool] = []
     fonts_total = 0
@@ -183,9 +201,14 @@ def lint_pdf(
             cb_left = 0.0 if is_cover else 24.0
             cb_right = page_w if is_cover else page_w - 24.0
 
-            blocks, imgs_info, drawings_count = (
-                _extract_layout_items(lt_pages[i], page_h) if i < len(lt_pages) else ([], [], 0)
+            blocks, imgs_info, drawings_count, pg_min_pt = (
+                _extract_layout_items(lt_pages[i], page_h) if i < len(lt_pages) else ([], [], 0, None)
             )
+            if not is_cover and pg_min_pt is not None:
+                if min_font_seen is None or pg_min_pt < min_font_seen:
+                    min_font_seen = pg_min_pt
+                if pg_min_pt < 8.0:
+                    small_font_pages.append(pno)
             # Overflow check on text blocks + strict content-box check on text blocks & images
             for b in blocks:
                 x0, y0, x1, y1, text = b
@@ -268,6 +291,12 @@ def lint_pdf(
     if fonts_total == 0:
         checks["fonts_embedded"] = False
         warnings.append({"code": "fonts", "message": "No embedded fonts reported in PDF metadata."})
+    if small_font_pages:
+        checks["min_font_size_ok"] = False
+        warnings.append({
+            "code": "min_font_size",
+            "message": f"Text below 8 pt ({min_font_seen:.1f} pt) on page(s): {small_font_pages[:5]}",
+        })
 
     if image_only_pages:
         checks["no_image_only_pages"] = False
@@ -310,7 +339,10 @@ def lint_pdf(
     return {
         "passed": all(checks.values()),
         "page_count": page_count,
+        "target_min": target_min,
+        "target_max": target_max,
         "checks": checks,
         "warnings": warnings,
         "fonts_count": fonts_total,
+        "min_font_pt": round(min_font_seen, 2) if min_font_seen is not None else None,
     }

@@ -28,9 +28,15 @@ STYLE
 - Use the same name for the same concept everywhere (follow the GLOSSARY).
 - Prefer a table to prose when comparing three or more items.
 - No emojis, no exclamation marks, no rhetorical questions.
-- Never use: "it is important to note", "in conclusion", "in today's world",
-  "plays a crucial role", "a wide range of", "basically", "very", "etc.",
-  "delve". Replace vague words with the exact item.
+- Never use: "it is important to note", "it's important to note",
+  "in conclusion", "in today's world", "plays a crucial role",
+  "a wide range of", "basically", "very", "etc.", "delve", "leverage",
+  "utilize", "in order to", "as we can see", "needless to say",
+  "at the end of the day". Replace vague words with the exact item.
+- Keep source terminology intact; do not invent extra descriptions for
+  practice problem names, extra commentary callouts, or `[diagram: ...]`
+  text placeholders. Practice problems list name + difficulty only unless
+  the facts describe them.
 
 OUTPUT CONTRACT
 - Headings: ## for sections, ### for subsections. Never use #.

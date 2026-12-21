@@ -1,0 +1,35 @@
+id: tbl_02_sorting_comparison_table
+category: tables_heavy
+mode_id: cs_dsa
+target_pages: 2
+title: Sorting Algorithms Comparison
+source_text: '| Algorithm | Best | Average | Worst | Space | Stable |
+
+  | --- | --- | --- | --- | --- | --- |
+
+  | Merge Sort | O(n log n) | O(n log n) | O(n log n) | O(n) | Yes |
+
+  | Quick Sort | O(n log n) | O(n log n) | O(n^2) | O(log n) | No |
+
+  | Heap Sort | O(n log n) | O(n log n) | O(n log n) | O(1) | No |
+
+  | Insertion Sort | O(n) | O(n^2) | O(n^2) | O(1) | Yes |
+
+  Timsort blends Merge Sort and Insertion Sort for real-world partially sorted arrays.'
+expected_sections:
+- Intuition
+- Comparison
+- Complexity
+- Edge Cases
+expected_terms:
+- Merge Sort
+- Quick Sort
+- Heap Sort
+- Stable
+- O(n log n)
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: Which O(n log n) worst-case sort uses O(1) space?
+  must_contain: Heap Sort

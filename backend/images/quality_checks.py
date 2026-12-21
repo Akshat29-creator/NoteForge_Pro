@@ -113,7 +113,7 @@ def run_deterministic_checks(
     edge_busy_ratio = float((border_dev > 48.0).mean())
     edges_clear = edge_busy_ratio <= max_edge_ratio
 
-    checks = {
+    checks: dict[str, dict[str, Any]] = {
         "not_blank": {"pass": not_blank, "std": round(std_val, 2), "blank_ratio": round(blank_ratio, 3)},
         "sharpness": {"pass": sharp, "laplacian_var": round(lap_var, 2), "min": min_lap},
         "not_duplicate": {"pass": not_duplicate, "min_dhash_dist": int(min_dist), "dhash": dhash},

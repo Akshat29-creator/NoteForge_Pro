@@ -1,0 +1,170 @@
+{
+  "staged_md": "# Binary Search Logic and Implementation\n\n> **TL;DR:** Binary search locates a target in a sorted array by halving the search space. Maintain lo and hi pointers, compute mid safely, and adjust bounds based on comparisons. The algorithm runs in O(log n) time with O(1) space, returning -1 if the target is absent or the array is empty.\n\n## Intuition and When To Use It\nBinary search finds a target value inside a sorted array by halving the search interval each step.\nIt applies when the array is sorted or when a monotonic boolean predicate flips once across a range.\n\n## Algorithm Steps and Pseudocode\nMaintain pointers `lo = 0` and `hi = len(nums) - 1`.\nCompute `mid = lo + (hi - lo) // 2` to avoid integer overflow.\nIf `nums[mid] == target`, return `mid`.\nIf `nums[mid] < target`, set `lo = mid + 1`.\nElse, set `hi = mid - 1`.\n```mermaid\nflowchart LR\n    Start((Start)) --> Init[lo=0; hi=n-1]\n    Init --> Calc[mid = lo + (hi-lo)//2]\n    Calc --> Check{nums[mid] == target?}\n    Check --> Found[return mid]\n    Check --> Less[lo = mid + 1]\n    Check --> More[hi = mid - 1]\n    Less --> Calc\n    More --> Calc\n```\n\n## Python Code Implementation\n```python\ndef binary_search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = lo + (hi - lo) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```\n\n| Variable | Meaning |\n|---|---|\n| `lo` | Left boundary index of current interval. |\n| `hi` | Right boundary index of current interval. |\n| `mid` | Middle index calculated to split the interval. |\n| `nums[mid]` | Element at middle index for comparison. |\n```python\nprint(binary_search([1, 3, 5, 7, 9], 7))\n```\n\n| Step | Action | `lo` | `hi` | `mid` | Result |\n|---|---|---|---|---|---|\n| 1 | Initialize | 0 | 4 | 2 | Check `nums[2]` (5) < 7, set `lo` = 3. |\n| 2 | Loop | 3 | 4 | 3 | Check `nums[3]` (7) == 7, return 3. |\n\nExpected output is 3 . This trace uses the function definition and sample call .\n\n## Complexity and Edge Cases\n\n| Case | Time | Space |\n|---|---|---|\n| Best | O(1) | O(1) |\n| Average | O(log n) | O(1) |\n| Worst | O(log n) | O(1) |\n\nHere $n$ = number of elements.\n\n- Empty array returns -1 immediately.\n- Single element array checks index 0.\n- Loop condition must use `<=` to avoid off-by-one errors.\n",
+  "staged_metrics": {
+    "format_valid": 1.0,
+    "required_section_coverage": 1.0,
+    "mermaid_render_rate": 1.0,
+    "diagram_render_success": 1.0,
+    "katex_valid": 1.0,
+    "code_verify_pass_rate": 0.5,
+    "fact_coverage": 1.0,
+    "groundedness": 1.0,
+    "faithfulness": 0.923,
+    "numeric_consistency": 1.0,
+    "redundancy": 0.0,
+    "compression_ratio": 1.733,
+    "rule_violations_per_page": 1.0,
+    "layout_lint_score": null,
+    "image_acceptance_rate": null,
+    "quiz_validity": null,
+    "filler_per_100w": 0.0,
+    "avg_sentence_len": 11.19,
+    "terminology_consistency": 1.0,
+    "repair_rounds": 0,
+    "latency_total_s": 54.982,
+    "stage_timings": {
+      "extract": 22.871,
+      "plan": 8.747,
+      "write": 17.45,
+      "validate": 0.023,
+      "assemble": 5.806,
+      "total": 54.982
+    },
+    "peak_vram_mib": null,
+    "validation_errors": [],
+    "validation_warnings": []
+  },
+  "baseline_metrics": {
+    "format_valid": 1.0,
+    "required_section_coverage": 0.75,
+    "mermaid_render_rate": 1.0,
+    "diagram_render_success": 1.0,
+    "katex_valid": 1.0,
+    "code_verify_pass_rate": 1.0,
+    "fact_coverage": 1.0,
+    "groundedness": 0.857,
+    "faithfulness": 0.857,
+    "numeric_consistency": 1.0,
+    "redundancy": 0.0,
+    "compression_ratio": 4.142,
+    "rule_violations_per_page": 2.0,
+    "layout_lint_score": null,
+    "image_acceptance_rate": null,
+    "quiz_validity": null,
+    "filler_per_100w": 0.156,
+    "avg_sentence_len": 17.7,
+    "terminology_consistency": 1.0,
+    "repair_rounds": 0,
+    "latency_total_s": 29.049,
+    "stage_timings": {
+      "total": 29.049
+    },
+    "peak_vram_mib": null,
+    "validation_errors": [],
+    "validation_warnings": [
+      "banned_phrase",
+      "missing_required_sections",
+      "long_sentence"
+    ]
+  },
+  "layout_budget": {
+    "layout": "flowing",
+    "target_pages": 2,
+    "words_per_page_prose": 290,
+    "overhead_pages": 0.0,
+    "element_pages": 1.48,
+    "prose_pages": 0.7,
+    "total_word_budget": 203,
+    "per_section_words": [
+      45,
+      80,
+      51,
+      45
+    ]
+  },
+  "outline": [
+    {
+      "id": "sec_1",
+      "title": "Intuition and When To Use It",
+      "goal": "Explain the core concept of halving the search space and identifying applicable patterns.",
+      "fact_ids": [
+        "f1",
+        "f2"
+      ],
+      "elements": [
+        "callout"
+      ],
+      "est_words": 45,
+      "ai_added": false
+    },
+    {
+      "id": "sec_2",
+      "title": "Algorithm Steps and Pseudocode",
+      "goal": "Detail the pointer maintenance, mid calculation, and conditional updates.",
+      "fact_ids": [
+        "f3",
+        "f4",
+        "f5",
+        "f6",
+        "f7"
+      ],
+      "elements": [
+        "formula",
+        "diagram"
+      ],
+      "est_words": 80,
+      "ai_added": false
+    },
+    {
+      "id": "sec_3",
+      "title": "Python Code Implementation",
+      "goal": "Provide a clean, commented Python function with an example trace.",
+      "fact_ids": [
+        "f8",
+        "f9",
+        "f10"
+      ],
+      "elements": [
+        "code",
+        "table"
+      ],
+      "est_words": 51,
+      "ai_added": false
+    },
+    {
+      "id": "sec_4",
+      "title": "Complexity and Edge Cases",
+      "goal": "Analyze time/space performance and handle common pitfalls like empty arrays.",
+      "fact_ids": [
+        "f11",
+        "f12"
+      ],
+      "elements": [
+        "table"
+      ],
+      "est_words": 45,
+      "ai_added": false
+    }
+  ],
+  "gate": {
+    "passed": false,
+    "regressions": [
+      "code_verify_pass_rate: 1.0 -> 0.5 (-0.5)"
+    ],
+    "deltas": {
+      "format_valid": 0.0,
+      "required_section_coverage": 0.25,
+      "mermaid_render_rate": 0.0,
+      "katex_valid": 0.0,
+      "code_verify_pass_rate": -0.5,
+      "fact_coverage": 0.0,
+      "groundedness": 0.143,
+      "terminology_consistency": 0.0,
+      "faithfulness": 0.066,
+      "numeric_consistency": 0.0,
+      "redundancy": 0.0,
+      "filler_per_100w": -0.156,
+      "rule_violations_per_page": -1.0
+    }
+  }
+}

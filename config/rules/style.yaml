@@ -1,0 +1,12 @@
+category: style
+version: 1
+rules:
+  - id: Y1
+    category: style
+    severity: info
+    scope: document
+    check_type: deterministic
+    auto_fix: targeted-llm-repair
+    message_template: "Style violation (sentence length, passive voice, filler, glossary term, or undefined abbreviation): {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_y1_style_and_abbreviations"

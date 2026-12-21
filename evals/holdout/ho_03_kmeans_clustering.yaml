@@ -1,0 +1,26 @@
+id: ho_03_kmeans_clustering
+category: holdout_ml
+mode_id: cs_aiml
+target_pages: 2
+title: K-Means Clustering & Lloyd's Algorithm
+source_text: |
+  K-Means partitions n points into k clusters by minimizing within-cluster sum of squared
+  distances (WCSS / inertia): sum over clusters of ||x_i - mu_j||^2. Lloyd's algorithm
+  alternates between assigning each point to its nearest centroid and recomputing each
+  centroid as the mean of assigned points until assignments stabilize or max_iter is hit.
+  Because inertia is non-convex, random initialization risks poor local minima; k-means++
+  spreads initial centroids proportionally to squared distance D(x)^2. Choosing k uses the
+  elbow curve or silhouette score in [-1, 1]. K-Means assumes spherical, similar-variance
+  clusters and is sensitive to outliers and feature scaling.
+expected_sections:
+  - Intuition
+  - Math
+  - Evaluation
+  - Pitfalls
+expected_terms:
+  - centroid
+  - inertia
+  - k-means++
+expect_code: true
+expect_mermaid: false
+expect_katex: true

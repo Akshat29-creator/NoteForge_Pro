@@ -1,0 +1,66 @@
+category: content
+version: 1
+rules:
+  - id: C1
+    category: content
+    severity: warn
+    scope: paragraph
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Claim block lacks valid fact tag(s): {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_c1_fact_tags"
+  - id: C2
+    category: content
+    severity: warn
+    scope: paragraph
+    check_type: deterministic
+    auto_fix: targeted-llm-repair
+    message_template: "Number, version, or figure absent from source facts/labeled assumptions: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_c2_ungrounded_numbers"
+  - id: C3
+    category: content
+    severity: error
+    scope: document
+    check_type: deterministic
+    auto_fix: targeted-llm-repair
+    message_template: "Same quantity has conflicting values across sections: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_c3_cross_section_numeric_conflict"
+  - id: C4
+    category: content
+    severity: error
+    scope: paragraph
+    check_type: embedding
+    auto_fix: targeted-llm-repair
+    message_template: "Claim contradicts verified CS fact in kb/cs_facts.yaml: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_c4_kb_contradiction"
+  - id: C5
+    category: content
+    severity: error
+    scope: paragraph
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Banned meta phrase referring to prompt, AI, or source: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_c5_banned_meta_phrases"
+  - id: C6
+    category: content
+    severity: warn
+    scope: document
+    check_type: deterministic
+    auto_fix: none
+    message_template: "High-importance fact coverage below 95% or empty planned section: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_c6_coverage_and_empty_section"
+  - id: C7
+    category: content
+    severity: warn
+    scope: document
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "General-knowledge content must be labeled with cover provenance summary: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_c7_general_knowledge_label"

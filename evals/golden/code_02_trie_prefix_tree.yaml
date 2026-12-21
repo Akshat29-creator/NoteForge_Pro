@@ -1,0 +1,29 @@
+id: code_02_trie_prefix_tree
+category: code_heavy
+mode_id: cs_dsa
+target_pages: 2
+title: Trie Prefix Tree
+source_text: "A Trie stores strings character-by-character so insert, search, and\
+  \ starts_with take O(L) time where L is word length.\n```python\nclass Trie:\n \
+  \   def __init__(self): self.root = {}\n    def insert(self, w):\n        n = self.root\n\
+  \        for ch in w: n = n.setdefault(ch, {})\n        n['$'] = True\n    def starts_with(self,\
+  \ p):\n        n = self.root\n        for ch in p:\n            if ch not in n:\
+  \ return False\n            n = n[ch]\n        return True\nt = Trie(); t.insert('algo');\
+  \ print(t.starts_with('al'), t.starts_with('az'))\n# Expected Output:\n# True False\n\
+  ```\nSpace is O(total characters inserted)."
+expected_sections:
+- Intuition
+- Algorithm
+- Code
+- Complexity
+expected_terms:
+- prefix
+- O(L)
+- root
+- sentinel
+expect_code: true
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: What is lookup time complexity in a Trie?
+  must_contain: O(L)

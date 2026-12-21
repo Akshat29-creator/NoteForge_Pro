@@ -1,0 +1,48 @@
+category: summary
+version: 1
+rules:
+  - id: S1
+    category: summary
+    severity: warn
+    scope: document
+    check_type: deterministic
+    auto_fix: targeted-llm-repair
+    message_template: "TL;DR missing, outside 40-70 words, lacks main term, or adds new facts: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_s1_tldr_required_and_word_bounds"
+  - id: S2
+    category: summary
+    severity: info
+    scope: section
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Section does not open with a crisp one-sentence takeaway: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_s2_section_openers_and_subtitle"
+  - id: S3
+    category: summary
+    severity: warn
+    scope: document
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Compression ratio outside target range in config/summary.yaml: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_s3_compression_ratio"
+  - id: S4
+    category: summary
+    severity: warn
+    scope: section
+    check_type: embedding
+    auto_fix: deterministic
+    message_template: "Duplicate or near-duplicate bullet detected: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_s4_duplicate_bullets"
+  - id: S5
+    category: summary
+    severity: warn
+    scope: section
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Quick Revision item is boilerplate, non-standalone, or unmapped to a single section: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_s5_quick_revision_quality"

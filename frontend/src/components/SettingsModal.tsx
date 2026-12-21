@@ -377,7 +377,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     ))}
                   </select>
                 </Row>
-                <Row label="Speed preset" help="Fast skips Verify/Polish; Balanced runs Verify; Thorough enables everything.">
+                <Row label="Speed preset" help="Fast skips Verify/Polish; Balanced runs Verify (recommended); Thorough is experimental (~3.5 min/topic).">
                   <select
                     value={settings.speed_preset}
                     onChange={(e) => save({ speed_preset: e.target.value as SpeedPreset })}
@@ -385,8 +385,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     style={selectStyle}
                   >
                     <option value="fast">Fast — Quick draft</option>
-                    <option value="balanced">Balanced — Verify ON</option>
-                    <option value="thorough">Thorough — Verify + Polish + Think</option>
+                    <option value="balanced">Balanced — Verify ON (recommended)</option>
+                    <option value="thorough">Thorough (Experimental) — Slow, Verify + Think</option>
                     <option value="illustrated">Illustrated — Deep guide + ComfyUI AI images</option>
                   </select>
                 </Row>

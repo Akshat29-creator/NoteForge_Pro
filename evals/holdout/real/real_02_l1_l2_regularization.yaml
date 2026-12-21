@@ -1,0 +1,33 @@
+id: real_02_l1_l2_regularization
+overlap_note: "No dedicated golden/hold-out match (ml_05 mentions regularization in 1 line; long_02 only sweeps lambda=0.01..0.30 without L1/L2/Ridge/Lasso/Elastic Net)."
+category: holdout_real_ml
+mode_id: cs_aiml
+target_pages: 3
+title: L1 vs L2 regularization
+source_text: |
+  regularization = add penalty on weights to loss so model doesnt overfit.
+  L2 (ridge): loss + lambda * sum(w_i^2). shrinks weights toward 0 but rarely
+  exactly 0. closed form for linear reg: w = (X^T X + lambda I)^-1 X^T y.
+  L1 (lasso): loss + lambda * sum(|w_i|). no closed form, gives sparse weights
+  (some exactly 0) so acts as feature selection. elastic net = mix of both,
+  alpha*L1 + (1-alpha)*L2, good when features are correlated (lasso picks one
+  randomly). lambda large -> underfit (high bias), lambda small -> overfit
+  (high variance). pick lambda w/ k-fold cross validation. scale/standardize
+  features first or the penalty hits big-scale features unfairly. dont
+  penalize the bias/intercept term. in sklearn: Ridge(alpha=...),
+  Lasso(alpha=...) - alpha is lambda. geometric view: L1 constraint region is
+  a diamond so corners on axes -> zeros; L2 is a circle.
+must_include:
+  - L2 penalty is lambda times the sum of squared weights
+  - L1 penalty is lambda times the sum of absolute weights
+  - L1 produces sparse weights and acts as feature selection
+  - L2 shrinks weights but rarely makes them exactly zero
+  - ridge closed-form solution with lambda*I
+  - elastic net combines both and helps with correlated features
+  - large lambda causes underfitting, small lambda overfitting
+  - choose lambda with cross-validation
+  - standardize features before regularizing
+  - do not penalize the intercept
+must_not_include:
+  - claiming L2 produces exact sparsity
+  - claiming L1 has a closed-form solution

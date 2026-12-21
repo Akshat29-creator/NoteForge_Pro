@@ -117,13 +117,13 @@ def _svg_array(spec: dict[str, Any], title: str, p: dict[str, str], uid: str) ->
         if isinstance(idx, int) and 0 <= idx < len(values):
             ptr_grouped.setdefault(idx, []).append(str(name))
     for idx, names in ptr_grouped.items():
-        x = pad_x + idx * (cell_w + gap) + cell_w / 2
+        px = pad_x + idx * (cell_w + gap) + cell_w / 2
         label = ", ".join(names)
         parts.append(
-            f'<path d="M{x} {top_y + 82} L{x} {top_y + 70}" stroke="{p["accent"]}" stroke-width="1.8" marker-end="url(#dsArr_{uid})"/>'
+            f'<path d="M{px} {top_y + 82} L{px} {top_y + 70}" stroke="{p["accent"]}" stroke-width="1.8" marker-end="url(#dsArr_{uid})"/>'
         )
         parts.append(
-            f'<text x="{x}" y="{top_y + 98}" text-anchor="middle" font-family="JetBrains Mono,Consolas,monospace" font-size="10.5" font-weight="700" fill="{p["accent"]}">{html.escape(label)}</text>'
+            f'<text x="{px}" y="{top_y + 98}" text-anchor="middle" font-family="JetBrains Mono,Consolas,monospace" font-size="10.5" font-weight="700" fill="{p["accent"]}">{html.escape(label)}</text>'
         )
     parts.append("</svg>")
     return "".join(parts)
@@ -178,28 +178,28 @@ def _svg_tree(spec: dict[str, Any], title: str, p: dict[str, str], uid: str) -> 
         lvl = int(math.floor(math.log2(idx + 1)))
         pos_in_lvl = idx - (2**lvl - 1)
         slots = 2**lvl
-        x = (w / (slots + 1)) * (pos_in_lvl + 1)
-        y = 66 + lvl * 68
-        coords[idx] = (x, y)
+        tx = (w / (slots + 1)) * (pos_in_lvl + 1)
+        ty = 66 + lvl * 68
+        coords[idx] = (tx, ty)
 
     parts = _svg_header(w, h, "TREE", title, p, uid)
     # Smooth cubic Bezier edges!
-    for idx, (x, y) in coords.items():
+    for idx, (ex, ey) in coords.items():
         for child_idx in (2 * idx + 1, 2 * idx + 2):
             if child_idx in coords:
                 cx, cy = coords[child_idx]
-                mid_y = (y + cy) / 2
+                mid_y = (ey + cy) / 2
                 parts.append(
-                    f'<path d="M{x:.1f} {y:.1f} C{x:.1f} {mid_y:.1f}, {cx:.1f} {mid_y:.1f}, {cx:.1f} {cy:.1f}" fill="none" stroke="{p["border"]}" stroke-width="2.2"/>'
+                    f'<path d="M{ex:.1f} {ey:.1f} C{ex:.1f} {mid_y:.1f}, {cx:.1f} {mid_y:.1f}, {cx:.1f} {cy:.1f}" fill="none" stroke="{p["border"]}" stroke-width="2.2"/>'
                 )
 
-    for idx, (x, y) in coords.items():
+    for idx, (nx, ny) in coords.items():
         val = str(nodes[idx])
         is_hl = val in highlights or str(idx) in highlights
         fill = p["accent2"] if is_hl else p["accent"]
-        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="20" fill="{fill}" stroke="{p["card"]}" stroke-width="2.4" filter="url(#dsSh_{uid})"/>')
+        parts.append(f'<circle cx="{nx:.1f}" cy="{ny:.1f}" r="20" fill="{fill}" stroke="{p["card"]}" stroke-width="2.4" filter="url(#dsSh_{uid})"/>')
         parts.append(
-            f'<text x="{x:.1f}" y="{y + 5:.1f}" text-anchor="middle" font-family="JetBrains Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#FFFFFF">{html.escape(val)}</text>'
+            f'<text x="{nx:.1f}" y="{ny + 5:.1f}" text-anchor="middle" font-family="JetBrains Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#FFFFFF">{html.escape(val)}</text>'
         )
     parts.append("</svg>")
     return "".join(parts)

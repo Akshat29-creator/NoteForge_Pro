@@ -481,6 +481,14 @@ def build_pdf_html(
     toc_page_numbers: dict[str, int] | None = None,
     provenance_state: str = "",
     cover_note: str = "",
+    print_profile: str = "screen",
+    duplex_gutter: bool = False,
+    tablet_crop: bool = False,
+    lang: str = "en",
+    include_index: bool = False,
+    include_lof: bool = False,
+    how_to_use_strip: bool | None = None,
+    optimize_images: bool = True,
 ) -> dict[str, Any]:
     """Render Markdown + images into a stunning self-contained HTML string + metadata."""
     theme = dict(get_theme(theme_id))
@@ -1026,23 +1034,38 @@ def build_pdf_html(
         if extra_scripts
         else "<script>window.__nfReady=true;</script>"
     )
-    body_font_pt = {0: "9.8pt", 1: "9.0pt", 2: "8.2pt", 3: "7.5pt", 4: "6.9pt"}.get(density_level, "9.8pt")
+    body_font_pt = {0: "9.8pt", 1: "9.0pt", 2: "8.2pt", 3: "8.0pt", 4: "8.0pt"}.get(density_level, "9.8pt")
     body_lh = {0: "1.58", 1: "1.44", 2: "1.32", 3: "1.24", 4: "1.18"}.get(density_level, "1.58")
     page_margin = {0: "15mm 14mm", 1: "12mm 11mm", 2: "10mm 10mm", 3: "9mm 9mm", 4: "8mm 8mm"}.get(density_level, "15mm 14mm")
     theme_extra_css = structural_theme_css(theme, density_level=density_level)
     compact_fit_css = ""
-    if density_level >= 1:
+    if density_level <= -1:
+        compact_fit_css = """
+        body { line-height: 1.72; }
+        h2.nf-chapter { margin: 28px 0 12px 0 !important; padding-bottom: 6px !important; }
+        h3 { margin: 18px 0 8px 0; }
+        p { margin: 0 0 12px 0; }
+        ul, ol { margin: 8px 0 12px 18px; }
+        li { margin-bottom: 6px; }
+        .nf-callout, blockquote, .nf-math-block, .nf-codex-glance, .nf-prereq, .nf-check-yourself { margin: 18px 0 !important; padding: 14px 16px !important; }
+        table { margin: 18px 0 !important; }
+        thead th, tbody td { padding: 9px 11px !important; }
+        .nf-code { margin: 18px 0 !important; }
+        .nf-code-body { padding: 10px 0 !important; line-height: 1.55 !important; }
+        """
+    elif density_level >= 1:
         _fig_max_h = {1: "72mm", 2: "62mm", 3: "50mm", 4: "40mm"}.get(density_level, "62mm")
         _mmd_max_h = {1: "110mm", 2: "84mm", 3: "64mm", 4: "48mm"}.get(density_level, "84mm")
         _h2_mt = {1: "14px", 2: "10px", 3: "7px", 4: "5px"}.get(density_level, "10px")
         _h2_fs = {1: "12.5pt", 2: "11.2pt", 3: "10.0pt", 4: "9.2pt"}.get(density_level, "11.2pt")
-        _h3_fs = {1: "10.0pt", 2: "9.2pt", 3: "8.5pt", 4: "7.9pt"}.get(density_level, "9.2pt")
+        _h3_fs = {1: "10.0pt", 2: "9.2pt", 3: "8.5pt", 4: "8.2pt"}.get(density_level, "9.2pt")
         _sec_num_fs = {1: "20pt", 2: "16pt", 3: "13pt", 4: "11pt"}.get(density_level, "16pt")
         _pad_p = {1: "5px", 2: "3.5px", 3: "2.5px", 4: "1.8px"}.get(density_level, "3.5px")
         _blk_m = {1: "7px 0", 2: "5px 0", 3: "3.5px 0", 4: "2.5px 0"}.get(density_level, "5px 0")
         _tbl_pad = {1: "4.5px 7px", 2: "3px 5.5px", 3: "2.2px 4.5px", 4: "1.8px 3.5px"}.get(density_level, "3px 5.5px")
-        _tbl_fs = {1: "8.2pt", 2: "7.5pt", 3: "6.9pt", 4: "6.4pt"}.get(density_level, "7.5pt")
-        _code_fs = {1: "7.6pt", 2: "7.0pt", 3: "6.5pt", 4: "6.0pt"}.get(density_level, "7.0pt")
+        # Keep L10 floor >= 8.0pt across all compact density levels
+        _tbl_fs = "8.0pt"
+        _code_fs = "8.0pt"
         compact_fit_css = f"""
         .nf-cover {{ height: calc({page_h} - 0.5mm); }}
         .nf-body h1 {{ font-size: 16pt; margin: 0 0 6px 0; padding-bottom: 3px; }}
@@ -1061,18 +1084,18 @@ def build_pdf_html(
         .nf-code-body {{ padding: 4px 0 !important; line-height: 1.28 !important; font-size: {_code_fs} !important; }}
         .nf-fig {{ margin: 5px auto !important; padding: 4px !important; box-shadow: none !important; }}
         .nf-fig img {{ max-height: {_fig_max_h} !important; width: auto !important; max-width: 100% !important; object-fit: contain; }}
-        .nf-fig figcaption {{ font-size: 7pt !important; margin-top: 3px !important; }}
+        .nf-fig figcaption {{ font-size: 8pt !important; margin-top: 3px !important; }}
         .nf-mermaid-wrap {{ margin: {_blk_m} !important; padding: 0 8px 8px !important; }}
         .nf-mermaid-wrap svg {{ max-height: {_mmd_max_h} !important; }}
         .nf-chart-wrap {{ height: 150px !important; margin: {_blk_m} !important; }}
-        .nf-gloss-chip {{ font-size: 7.2pt; padding: 1.5px 6px; }}
+        .nf-gloss-chip {{ font-size: 8pt; padding: 1.5px 6px; }}
         .nf-extra-section {{ margin-top: 8px; }}
         hr {{ margin: 6px 0; }}
         """
     font_faces = _local_font_faces_css(asset_mode)
 
     full_html = f"""<!doctype html>
-<html lang="en">
+<html lang="{html.escape(lang)}">
 <head>
 <meta charset="utf-8" />
 <title>{html.escape(doc_title)}</title>
@@ -1088,7 +1111,7 @@ def build_pdf_html(
     @top-left {{
       content: "{css_running_header}";
       font-family: {theme["body_font"]}, 'Noto Sans Devanagari', sans-serif;
-      font-size: 7.2pt;
+      font-size: 8.2pt;
       color: {theme["muted"]};
       border-bottom: 1px solid {theme["border"]};
       padding-bottom: 4px;
@@ -1099,7 +1122,7 @@ def build_pdf_html(
     @top-right {{
       content: "{css_badge}";
       font-family: {theme["body_font"]}, 'Noto Sans Devanagari', sans-serif;
-      font-size: 7pt;
+      font-size: 8.2pt;
       font-weight: 700;
       letter-spacing: 0.08em;
       color: {theme["accent"]};
@@ -1112,7 +1135,7 @@ def build_pdf_html(
     @bottom-left {{
       content: "{(footer_credit or 'NoteForge Pro · 100% Local Offline Studio').replace(chr(34), chr(39))}";
       font-family: {theme["body_font"]}, 'Noto Sans Devanagari', sans-serif;
-      font-size: 7pt;
+      font-size: 8.2pt;
       color: {theme["muted"]};
       white-space: nowrap;
       vertical-align: top;
@@ -1121,7 +1144,7 @@ def build_pdf_html(
     @bottom-right {{
       content: "Page " counter(page) " of " counter(pages);
       font-family: {theme["body_font"]}, 'Noto Sans Devanagari', sans-serif;
-      font-size: 7.4pt;
+      font-size: 8.2pt;
       font-weight: 700;
       color: {theme["accent"]};
       white-space: nowrap;
@@ -1253,7 +1276,7 @@ def build_pdf_html(
   }}
   .cover-stat label {{
     display: block;
-    font-size: 7.5pt;
+    font-size: 8.0pt;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     opacity: 0.8;
@@ -1301,7 +1324,7 @@ def build_pdf_html(
   .layout-col3 .nf-body {{
     column-count: 3;
     column-gap: 11px;
-    font-size: 7.4pt;
+    font-size: 8.0pt;
     line-height: 1.34;
   }}
   /* Item 1: Tables in multi-column layouts span cleanly across all columns & never overflow */
@@ -1319,7 +1342,7 @@ def build_pdf_html(
   .layout-col3 .nf-body th, .layout-col3 .nf-body td {{
     overflow-wrap: anywhere;
     word-break: break-word;
-    font-size: 7.4pt;
+    font-size: 8.0pt;
     padding: 4px 6px;
   }}
   /* Item 7: Smaller, tighter heading scale for 2col/3col/cheat-sheet layouts */
@@ -1344,7 +1367,7 @@ def build_pdf_html(
   }}
   .layout-col2 .nf-body h2.nf-chapter .nf-sec-num,
   .layout-col3 .nf-body h2.nf-chapter .nf-sec-num {{
-    font-size: 7.5pt;
+    font-size: 8.0pt;
     padding: 1px 5px;
   }}
   .layout-col2 .nf-body h3 {{
@@ -1360,7 +1383,7 @@ def build_pdf_html(
   .layout-col2 .nf-body .nf-tldr,
   .layout-col3 .nf-body .nf-tldr {{
     column-span: all;
-    font-size: 7.9pt;
+    font-size: 8.0pt;
     padding: 6px 9px;
     margin: 4px 0 8px 0;
   }}
@@ -1414,7 +1437,7 @@ def build_pdf_html(
     border-radius: 6px;
     background: {theme["accent"]};
     color: #fff;
-    font-size: 7.5pt;
+    font-size: 8.0pt;
     font-weight: 800;
     flex-shrink: 0;
   }}
@@ -1511,7 +1534,7 @@ def build_pdf_html(
     page-break-inside: avoid;
   }}
   .nf-callout-head {{
-    font-size: 7.8pt;
+    font-size: 8.0pt;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -1569,7 +1592,7 @@ def build_pdf_html(
     justify-content: space-between;
     align-items: center;
     padding: 4px 10px;
-    font-size: 7.3pt;
+    font-size: 8pt;
     font-weight: 700;
     letter-spacing: 0.08em;
   }}
@@ -1581,8 +1604,8 @@ def build_pdf_html(
     padding: 7px 0;
     line-height: 1.44;
   }}
-  .code-md .nf-code-body {{ font-size: 8.1pt; }}
-  .code-sm .nf-code-body {{ font-size: 7.0pt; }}
+  .code-md .nf-code-body {{ font-size: 8.2pt; }}
+  .code-sm .nf-code-body {{ font-size: 8.0pt; }}
   .cl {{
     display: flex;
     align-items: baseline;
@@ -1601,14 +1624,14 @@ def build_pdf_html(
     opacity: 0.45;
     user-select: none;
     flex-shrink: 0;
-    font-size: 7.4pt;
+    font-size: 8pt;
   }}
   .lc {{ flex: 1; }}
   /* Big-O chips */
   .bigo {{
     display: inline-block;
     font-family: 'Cascadia Code', 'Consolas', monospace;
-    font-size: 8pt;
+    font-size: 8.2pt;
     font-weight: 700;
     padding: 1px 6px;
     border-radius: 999px;
@@ -1641,10 +1664,10 @@ def build_pdf_html(
     margin: 0 auto;
   }}
   .nf-fig-legend {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 5px; }}
-  .nf-leg-pill {{ display: inline-flex; align-items: center; gap: 4px; padding: 1.5px 7px; border-radius: 999px; font-size: 6.8pt; font-weight: 600; font-style: normal; background: {theme["surface"]}; border: 1px solid {theme["border"]}; color: {theme["ink"]}; }}
+  .nf-leg-pill {{ display: inline-flex; align-items: center; gap: 4px; padding: 1.5px 7px; border-radius: 999px; font-size: 8pt; font-weight: 600; font-style: normal; background: {theme["surface"]}; border: 1px solid {theme["border"]}; color: {theme["ink"]}; }}
   .nf-leg-dot {{ display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }}
   .nf-fig figcaption {{
-    font-size: 7.8pt;
+    font-size: 8.0pt;
     color: {theme["muted"]};
     font-style: italic;
     margin-top: 5px;
@@ -1680,7 +1703,7 @@ def build_pdf_html(
   .nf-extra-section {{ margin-top: 16px; break-inside: avoid; }}
   .nf-eq-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }}
   .nf-eq-card {{ position: relative; background: {theme["surface"]}; border: 1px solid {theme["border"]}; border-radius: 10px; padding: 10px; break-inside: avoid; }}
-  .nf-eq-num {{ font-size: 7pt; font-weight: 800; color: {theme["accent"]}; margin-bottom: 2px; }}
+  .nf-eq-num {{ font-size: 8pt; font-weight: 800; color: {theme["accent"]}; margin-bottom: 2px; }}
   .top-grid {{ display: grid; gap: 6px; margin-top: 8px; }}
   .top-item {{ display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; background: {theme["surface"]}; border-radius: 9px; border-left: 3px solid {theme["accent"]}; font-size: 8.8pt; }}
   .top-idx {{ font-weight: 900; color: {theme["accent"]}; font-size: 10pt; min-width: 18px; }}
@@ -1692,12 +1715,12 @@ def build_pdf_html(
   .st-lines {{ height: 22px; border-bottom: 1px dashed {theme["border"]}; margin-top: 8px; }}
   .nf-qr-card {{ display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: {theme["surface"]}; border: 1px solid {theme["border"]}; break-inside: avoid; }}
   .nf-qr-card img {{ width: 76px; height: 76px; border-radius: 6px; border: 1px solid {theme["border"]}; background: #fff; padding: 3px; }}
-  .nf-qr-sub {{ font-size: 7.8pt; color: {theme["muted"]}; margin-top: 3px; }}
+  .nf-qr-sub {{ font-size: 8.0pt; color: {theme["muted"]}; margin-top: 3px; }}
   .nf-keep {{ break-inside: avoid; page-break-inside: avoid; }}
   .nf-math-block {{ margin: 10px 0; text-align: center; padding: 8px 12px; background: {theme["surface"]}; border-radius: 10px; border: 1px solid {theme["border"]}; break-inside: avoid; }}
   .nf-mermaid-wrap {{ margin: 12px 0 14px; border: 1.5px solid {theme["border"]}; border-radius: 14px; background: {"#131C31" if theme["is_dark_page"] else "#FFFFFF"}; padding: 0 12px 12px; text-align: center; break-inside: avoid !important; page-break-inside: avoid !important; display: block; }}
   .nf-mmd-head {{ display: flex; align-items: center; padding: 7px 12px; margin: 0 -12px 10px; border-bottom: 1px solid {theme["border"]}; border-radius: 12px 12px 0 0; background: {theme["surface"]}; break-after: avoid; page-break-after: avoid; }}
-  .nf-mmd-pill {{ display: inline-block; font-family: 'Inter', sans-serif; font-size: 6.8pt; font-weight: 800; letter-spacing: 0.08em; color: #FFFFFF; background: {theme["accent"]}; padding: 2px 8px; border-radius: 999px; }}
+  .nf-mmd-pill {{ display: inline-block; font-family: 'Inter', sans-serif; font-size: 8pt; font-weight: 800; letter-spacing: 0.08em; color: #FFFFFF; background: {theme["accent"]}; padding: 2px 8px; border-radius: 999px; }}
   .nf-mermaid-wrap svg {{ max-width: 100% !important; max-height: 138mm !important; width: auto !important; height: auto !important; display: block; margin: 0 auto; }}
   .nf-mermaid-wrap .node rect, .nf-mermaid-wrap .node polygon, .nf-mermaid-wrap .node circle {{ rx: 8px; ry: 8px; stroke-width: 1.7px !important; }}
   .nf-mermaid-wrap .edgePath .path {{ stroke-width: 1.8px !important; }}
@@ -1707,13 +1730,13 @@ def build_pdf_html(
   .nf-svg-ds {{ max-width: 100%; height: auto; }}
   .nf-ds-fallback {{ font-size: 8.2pt; color: {theme["muted"]}; background: {theme["surface"]}; padding: 8px; border-radius: 8px; border: 1px dashed {theme["border"]}; }}
   .dr-changed {{ background: #fef3c7 !important; color: #92400e !important; font-weight: 700; border-bottom: 2px solid #f59e0b !important; }}
-  .nf-check-flag {{ display: inline-block; font-size: 6.8pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 0 5px; margin-left: 3px; border-radius: 999px; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; vertical-align: middle; }}
+  .nf-check-flag {{ display: inline-block; font-size: 8pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 0 5px; margin-left: 3px; border-radius: 999px; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; vertical-align: middle; }}
   .nf-prereq {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; margin: 10px 0 14px; border-radius: 12px; background: {theme["surface"]}; border: 1px solid {theme["border"]}; break-inside: avoid; }}
   .pr-col {{ flex: 1; }}
   .pr-center {{ text-align: center; }}
-  .pr-lbl {{ font-size: 6.8pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: {theme["muted"]}; margin-bottom: 4px; }}
+  .pr-lbl {{ font-size: 8pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: {theme["muted"]}; margin-bottom: 4px; }}
   .pr-list {{ display: flex; flex-wrap: wrap; gap: 4px; }}
-  .pr-chip {{ font-size: 7.8pt; font-weight: 600; padding: 2px 8px; border-radius: 999px; }}
+  .pr-chip {{ font-size: 8pt; font-weight: 600; padding: 2px 8px; border-radius: 999px; }}
   .pr-before {{ background: #e2e8f0; color: #334155; }}
   .pr-cur {{ background: {theme["accent"]}; color: #fff; font-weight: 800; }}
   .pr-next {{ background: #dcfce7; color: #166534; }}
@@ -1721,12 +1744,12 @@ def build_pdf_html(
   .nf-stat-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 10px 0; break-inside: avoid; }}
   .nf-stat-card {{ padding: 10px 12px; border-radius: 12px; background: {theme["surface"]}; border: 1px solid {theme["border"]}; border-top: 3px solid {theme["accent"]}; }}
   .sc-val {{ font-size: 16pt; font-weight: 900; color: {theme["accent"]}; line-height: 1.1; }}
-  .sc-lbl {{ font-size: 7.6pt; font-weight: 700; text-transform: uppercase; color: {theme["muted"]}; margin-top: 3px; }}
-  .sc-sub {{ font-size: 7.2pt; color: {theme["muted"]}; margin-top: 2px; }}
+  .sc-lbl {{ font-size: 8pt; font-weight: 700; text-transform: uppercase; color: {theme["muted"]}; margin-top: 3px; }}
+  .sc-sub {{ font-size: 8pt; color: {theme["muted"]}; margin-top: 2px; }}
   .nf-timeline {{ border-left: 3px solid {theme["accent"]}; margin: 10px 0 12px 10px; padding-left: 14px; break-inside: avoid; }}
   .tl-item {{ position: relative; margin-bottom: 9px; }}
   .tl-dot {{ position: absolute; left: -21px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: {theme["accent"]}; border: 2px solid {theme["bg"]}; }}
-  .tl-time {{ font-size: 7.5pt; font-weight: 800; color: {theme["accent"]}; text-transform: uppercase; }}
+  .tl-time {{ font-size: 8pt; font-weight: 800; color: {theme["accent"]}; text-transform: uppercase; }}
   .tl-body p {{ margin: 2px 0 0; font-size: 8.6pt; color: {theme["muted"]}; }}
   .nf-steps {{ display: grid; gap: 6px; margin: 10px 0; break-inside: avoid; }}
   .st-item {{ display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: {theme["surface"]}; border-radius: 9px; border: 1px solid {theme["border"]}; }}
@@ -1734,6 +1757,7 @@ def build_pdf_html(
   hr {{ border: none; border-top: 1px solid {theme["border"]}; margin: 14px 0; }}
   {theme_extra_css}
   {compact_fit_css}
+  __NF_PRINT_PROFILE_CSS__
 </style>
 </head>
 <body>
@@ -1742,14 +1766,54 @@ def build_pdf_html(
   <main class="nf-content {layout_cls}">
     {toc_html}
     <div class="nf-body">
+      __NF_HOW_TO_USE__
       {body_html}
       {glossary_html}
       {extras_html}
+      __NF_INDEX_HTML__
     </div>
   </main>
   {boot_script}
 </body>
 </html>"""
+
+    from backend.render.typography import (
+        apply_smart_typography,
+        auto_number_figures_and_tables,
+        build_bold_term_index_html,
+        build_print_profile_css,
+        optimize_inline_images_for_pdf,
+    )
+
+    p3_css = build_print_profile_css(
+        print_profile=print_profile,
+        page_size=page_size,
+        duplex_gutter=duplex_gutter,
+        tablet_crop=tablet_crop,
+        hyphenate=True,
+        lang=lang,
+    )
+    show_how_to = how_to_use_strip if how_to_use_strip is not None else (word_count >= 1000)
+    how_to_html = (
+        '<aside class="nf-how-to-use"><strong class="nf-smallcaps">How to use these notes:</strong> '
+        'Start with the TL;DR for the core idea, trace any tables or code step by step, '
+        'then drill Quick Revision before closing.</aside>'
+        if show_how_to
+        else ""
+    )
+    idx_html = build_bold_term_index_html(body_html) if include_index else ""
+    full_html = (
+        full_html.replace("__NF_PRINT_PROFILE_CSS__", p3_css)
+        .replace("__NF_HOW_TO_USE__", how_to_html)
+        .replace("__NF_INDEX_HTML__", idx_html)
+    )
+    full_html = apply_smart_typography(full_html)
+    full_html, numbered_items = auto_number_figures_and_tables(
+        full_html,
+        include_list=(include_lof or word_count >= 2500),
+    )
+    if optimize_images:
+        full_html = optimize_inline_images_for_pdf(full_html)
 
     return {
         "html": full_html,
@@ -1760,6 +1824,8 @@ def build_pdf_html(
         "sections_count": len(toc_entries),
         "toc_titles": toc_titles,
         "images_used": sorted(used_images),
+        "numbered_items": numbered_items,
+        "print_profile": print_profile,
         "contrast_report": {"accent": acc_fix, "ink": ink_fix},
         "warnings": warnings,
         "is_dark_page": bool(theme["is_dark_page"]),

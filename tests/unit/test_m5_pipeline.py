@@ -60,7 +60,7 @@ def test_restricted_python_sandbox() -> None:
     assert blk_net["status"] == "blocked"
 
     blk_open = run_python_sandbox("f = open('secret.txt', 'w')")
-    assert blk_open["status"] == "failed"
+    assert blk_open["status"] == "blocked" and blk_open["verified"] is False
 
     tmo = run_python_sandbox("while True:\n    pass", timeout_s=1.0)
     assert tmo["status"] == "timeout" and tmo["verified"] is False

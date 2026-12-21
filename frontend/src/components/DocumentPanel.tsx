@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { FiguresPanel } from './FiguresPanel'
+import { QualityReportPanel } from './QualityReportPanel'
+import { StudyPanel } from './StudyPanel'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -40,7 +42,7 @@ interface DocumentPanelProps {
   includeCover?: boolean
   includeToc?: boolean
   onExportPdf: () => void
-  onExportFormat: (fmt: 'md' | 'html' | 'docx' | 'png' | 'anki' | 'json' | 'zip') => void
+  onExportFormat: (fmt: 'md' | 'html' | 'docx' | 'pptx' | 'png' | 'anki' | 'json' | 'zip') => void
   onRunLint: () => void
   exporting: boolean
   lintResult: LintResult | null
@@ -103,7 +105,7 @@ export const DocumentPanel: React.FC<DocumentPanelProps> = ({
   onResizePct,
   pageCount,
 }) => {
-  const [tab, setTab] = useState<'live' | 'pages' | 'markdown' | 'figures'>('live')
+  const [tab, setTab] = useState<'live' | 'pages' | 'markdown' | 'figures' | 'quality' | 'study'>('live')
   const [zoom, setZoom] = useState(100)
   const [designOpen, setDesignOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
@@ -268,6 +270,8 @@ export const DocumentPanel: React.FC<DocumentPanelProps> = ({
               ['pages', 'Pages'],
               ['markdown', 'Markdown'],
               ['figures', 'Figures'],
+              ['quality', 'Quality'],
+              ['study', 'Study'],
             ] as const).map(([id, lbl]) => (
               <button
                 key={id}
@@ -287,7 +291,7 @@ export const DocumentPanel: React.FC<DocumentPanelProps> = ({
           <span className="hidden 2xl:inline text-[11px] font-mono truncate" style={{ color: 'var(--nf-muted)' }}>
             {wordCount.toLocaleString()}w{pageCount ? ` · ${pageCount}p` : ''}
           </span>
-          {lintResult?.warnings?.find((w) => w.code === 'page_target_miss') && (
+          {lintResult?.warnings?.find((w) => w.code === 'page_target_miss') ? (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-amber-500/15 text-amber-600 border border-amber-500/30 shrink-0"
               title="Page count missed target by more than 15% after auto-adjust loop"
@@ -295,7 +299,15 @@ export const DocumentPanel: React.FC<DocumentPanelProps> = ({
               <AlertTriangle className="w-3 h-3" />
               {lintResult.warnings.find((w) => w.code === 'page_target_miss')?.message}
             </span>
-          )}
+          ) : lintResult && typeof lintResult.target_min === 'number' && typeof lintResult.target_max === 'number' ? (
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 shrink-0"
+              title="Authoritative rendered PDF page count is within target range"
+            >
+              <CheckCircle2 className="w-3 h-3" />
+              Target {lintResult.target_min === lintResult.target_max ? lintResult.target_min : `${lintResult.target_min}-${lintResult.target_max}`}, actual {lintResult.page_count}
+            </span>
+          ) : null}
         </div>
 
         {/* Right: Zoom, Undo/Redo, Versions, Design chip, Export split button, Close */}
@@ -534,6 +546,7 @@ export const DocumentPanel: React.FC<DocumentPanelProps> = ({
                   ['md', 'Markdown (.md)'],
                   ['html', 'Self-contained HTML (.html)'],
                   ['docx', 'Word Document (.docx)'],
+                  ['pptx', 'Slides (.pptx)'],
                   ['png', 'Page Images (PNG ZIP)'],
                   ['anki', 'Flashcards (Anki CSV)'],
                   ['json', 'Document JSON'],
@@ -589,6 +602,10 @@ export const DocumentPanel: React.FC<DocumentPanelProps> = ({
             sectionTitles={Array.from(markdown.matchAll(/^##\s+(.+)$/gm)).map((m) => m[1].trim())}
             onMarkdownChange={(md) => onChangeMarkdown(md)}
           />
+        ) : tab === 'quality' ? (
+          <QualityReportPanel markdown={markdown} onApplyFixes={(fixed) => onChangeMarkdown(fixed)} />
+        ) : tab === 'study' ? (
+          <StudyPanel projectId={projectId} onMarkdownChange={(md) => onChangeMarkdown(md)} />
         ) : tab === 'pages' ? (
           <div className="h-full min-h-[75vh] flex flex-col gap-2">
             <div className="flex items-center justify-between text-[11px] px-1" style={{ color: 'var(--nf-muted)' }}>

@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 from backend.prompt_engine.language import load_style_rules
 from backend.prompt_engine.validator import compute_sentence_stats, validate_section_markdown
+from backend.rules.engine import run_rules_engine
+from backend.study.study_pack import generate_study_pack
+from backend.summarizer.faithfulness import check_faithfulness_and_coverage
 from backend.verify.sandbox import verify_python_snippets_in_markdown
 
 
@@ -78,6 +82,14 @@ def evaluate_document_metrics(
     repair_rounds: int = 0,
     stage_timings: dict[str, float] | None = None,
     run_code_sandbox: bool = True,
+    actual_pages: int | None = None,
+    pdf_path: Path | None = None,
+    html_content: str = "",
+    image_ledger: list[dict[str, Any]] | None = None,
+    max_images_budget: int | None = None,
+    peak_vram_mib: float | None = None,
+    run_rules: bool = True,
+    check_quiz: bool = False,
 ) -> dict[str, Any]:
     rules = load_style_rules()
     val = validate_section_markdown(
@@ -96,18 +108,81 @@ def evaluate_document_metrics(
             passed = sum(1 for r in code_reports if r.get("verified") is True or r.get("status") in {"verified", "ran_ok", "ok"})
             code_pass_rate = round(passed / len(code_reports), 3)
 
-    # Fact coverage (share of importance-3 facts whose key words appear in final doc or provenance)
+    # Fact coverage, faithfulness, compression ratio
+    src_prose = re.sub(r"```[\s\S]*?```", "", source_text or "")
+    out_prose = re.sub(r"```[\s\S]*?```", "", markdown or "")
+    compression_ratio = round(len(out_prose.split()) / max(1, len(src_prose.split())), 3)
+
     fact_cov = 1.0
+    groundedness = _lexical_groundedness(markdown, source_text, provenance)
+    faithfulness = groundedness
     if facts:
-        hi = [f for f in facts if int(f.get("importance", 2)) == 3]
-        if hi:
-            low_md = (markdown or "").lower()
-            hit = 0
-            for f in hi:
-                fw = set(re.findall(r"[a-z0-9]{4,}", str(f.get("text", "")).lower()))
-                if not fw or sum(1 for w in fw if w in low_md) / len(fw) >= 0.45:
-                    hit += 1
-            fact_cov = round(hit / len(hi), 3)
+        fc = check_faithfulness_and_coverage(markdown, facts, source_text)
+        fact_cov = fc["coverage"]
+        faithfulness = fc["faithfulness"]
+        compression_ratio = fc["compression_ratio"]
+
+    # Rules engine metrics (numeric consistency C3, violations/page, optional layout lint score L1..L10)
+    est_pages = actual_pages if actual_pages is not None else max(1, round(len((markdown or "").split()) / 260) or 1)
+    numeric_consistency = 1.0
+    rule_violations_per_page = 0.0
+    layout_lint_score: float | None = None
+    if run_rules:
+        valid_ids = {str(f["id"]) for f in facts if f.get("id")} if facts else None
+        text_rep = run_rules_engine(
+            markdown,
+            stage="validate",
+            source_text=source_text,
+            facts=facts,
+            valid_fact_ids=valid_ids,
+            glossary=glossary,
+            mode_id=mode_id,
+            run_code_sandbox=False,
+            auto_fix=False,
+        )
+        has_c3 = any(f.rule_id == "C3" and f.severity == "error" for f in text_rep.findings)
+        numeric_consistency = 0.0 if has_c3 else 1.0
+        rule_violations_per_page = round((text_rep.error_count + text_rep.warn_count) / max(1, est_pages), 3)
+
+        if pdf_path is not None or html_content:
+            ren_rep = run_rules_engine(
+                markdown,
+                stage="render",
+                pdf_path=pdf_path,
+                html_content=html_content,
+                image_ledger=image_ledger,
+                max_images_budget=max_images_budget,
+                auto_fix=False,
+            )
+            l_errs = sum(1 for f in ren_rep.findings if f.category == "layout" and f.severity == "error")
+            l_warns = sum(1 for f in ren_rep.findings if f.category == "layout" and f.severity == "warn")
+            layout_lint_score = round(max(0.0, 1.0 - 0.15 * l_errs - 0.05 * l_warns), 3)
+
+    # Image acceptance rate (when a figures ledger is supplied)
+    image_acceptance_rate: float | None = None
+    if image_ledger:
+        accepted = sum(
+            1
+            for item in image_ledger
+            if str(item.get("decision") or "").lower() in {"selected", "accepted", "kept", "passed"}
+        )
+        image_acceptance_rate = round(accepted / len(image_ledger), 3)
+
+    # Quiz validity (when requested and canonical facts exist)
+    quiz_validity: float | None = None
+    if check_quiz and facts:
+        valid_ids_q = {str(f["id"]) for f in facts if f.get("id")}
+        pack = generate_study_pack(title=mode_id, facts=facts, verify_code_in_sandbox=False)
+        q_items = pack.get("quiz") or []
+        if q_items:
+            q_ok = sum(
+                1
+                for q in q_items
+                if q.get("fact_id") in valid_ids_q and str(q.get("prompt") or "").strip() and str(q.get("answer") or "").strip()
+            )
+            quiz_validity = round(q_ok / len(q_items), 3)
+        else:
+            quiz_validity = 1.0
 
     mermaid_rate = round(val["mermaid_valid"] / val["mermaid_total"], 3) if val["mermaid_total"] else 1.0
     words = max(1, len((markdown or "").split()))
@@ -117,17 +192,26 @@ def evaluate_document_metrics(
         "format_valid": 1.0 if val["valid"] else 0.0,
         "required_section_coverage": val["required_section_coverage"],
         "mermaid_render_rate": mermaid_rate,
+        "diagram_render_success": mermaid_rate,
         "katex_valid": 1.0 if val["katex_valid"] else 0.0,
         "code_verify_pass_rate": code_pass_rate,
         "fact_coverage": fact_cov,
-        "groundedness": _lexical_groundedness(markdown, source_text, provenance),
+        "groundedness": groundedness,
+        "faithfulness": faithfulness,
+        "numeric_consistency": numeric_consistency,
         "redundancy": _redundancy_ratio(markdown),
+        "compression_ratio": compression_ratio,
+        "rule_violations_per_page": rule_violations_per_page,
+        "layout_lint_score": layout_lint_score,
+        "image_acceptance_rate": image_acceptance_rate,
+        "quiz_validity": quiz_validity,
         "filler_per_100w": filler_rate,
         "avg_sentence_len": sent["avg_words"],
         "terminology_consistency": _terminology_consistency(markdown, glossary),
         "repair_rounds": repair_rounds,
         "latency_total_s": round(float((stage_timings or {}).get("total", 0.0)), 3),
         "stage_timings": stage_timings or {},
+        "peak_vram_mib": peak_vram_mib,
         "validation_errors": val["errors"],
         "validation_warnings": [w["kind"] for w in val["warnings"]],
     }
@@ -144,9 +228,20 @@ HARD_GATING_METRICS_HIGHER = (
     "terminology_consistency",
 )
 
+OPTIONAL_GATING_METRICS_HIGHER = (
+    "faithfulness",
+    "numeric_consistency",
+    "layout_lint_score",
+    "quiz_validity",
+)
+
 HARD_GATING_METRICS_LOWER = (
     "redundancy",
     "filler_per_100w",
+)
+
+OPTIONAL_GATING_METRICS_LOWER = (
+    "rule_violations_per_page",
 )
 
 
@@ -161,6 +256,14 @@ def check_publish_gate(baseline: dict[str, Any], candidate: dict[str, Any]) -> d
         deltas[k] = d
         if d < -0.0001:
             regressions.append(f"{k}: {b} -> {c} ({d})")
+    for k in OPTIONAL_GATING_METRICS_HIGHER:
+        if baseline.get(k) is not None and candidate.get(k) is not None:
+            b = float(baseline[k])
+            c = float(candidate[k])
+            d = round(c - b, 4)
+            deltas[k] = d
+            if d < -0.0001:
+                regressions.append(f"{k}: {b} -> {c} ({d})")
     for k in HARD_GATING_METRICS_LOWER:
         b = float(baseline.get(k, 0.0))
         c = float(candidate.get(k, 0.0))
@@ -168,6 +271,14 @@ def check_publish_gate(baseline: dict[str, Any], candidate: dict[str, Any]) -> d
         deltas[k] = d
         if d > 0.0001:
             regressions.append(f"{k}: {b} -> {c} (+{d})")
+    for k in OPTIONAL_GATING_METRICS_LOWER:
+        if baseline.get(k) is not None and candidate.get(k) is not None:
+            b = float(baseline[k])
+            c = float(candidate[k])
+            d = round(c - b, 4)
+            deltas[k] = d
+            if d > 0.0001:
+                regressions.append(f"{k}: {b} -> {c} (+{d})")
     return {
         "passed": len(regressions) == 0,
         "regressions": regressions,

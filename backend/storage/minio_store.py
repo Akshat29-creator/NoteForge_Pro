@@ -62,8 +62,8 @@ class MinioObjectStore:
         self.endpoint_host = parsed.netloc or raw_ep
         self.secure = parsed.scheme == "https"
         self.bucket = bucket or os.getenv("MINIO_BUCKET", "noteforge-files")
-        self.presign_ttl_s = int(presign_ttl_s or os.getenv("MINIO_PRESIGN_TTL_SECONDS", "60"))
-        self.temp_expiry_days = int(temp_expiry_days or os.getenv("MINIO_TEMP_EXPIRY_DAYS", "3"))
+        self.presign_ttl_s = int(presign_ttl_s) if presign_ttl_s is not None else int(os.getenv("MINIO_PRESIGN_TTL_SECONDS", "60"))
+        self.temp_expiry_days = int(temp_expiry_days) if temp_expiry_days is not None else int(os.getenv("MINIO_TEMP_EXPIRY_DAYS", "3"))
         self.client = Minio(
             self.endpoint_host,
             access_key=access_key or os.environ["MINIO_ROOT_USER"],

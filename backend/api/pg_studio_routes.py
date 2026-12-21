@@ -21,7 +21,7 @@ from typing import Any
 
 import httpx
 import psutil
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -544,6 +544,22 @@ async def pg_export_format(project_id: str, fmt: str, ctx: dict[str, Any] = Depe
         return Response(generate_anki_csv(md, proj["title"], proj.get("tags")), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": content_disposition_header("attachment", f"{base} - Flashcards.csv")})
     if fmt == "json":
         return Response(json.dumps(b, indent=2, default=str), media_type="application/json", headers={"Content-Disposition": content_disposition_header("attachment", f"{base}.json")})
+    if fmt == "pptx":
+        from backend.study import export_slides_pptx
+        from backend.summarizer.facts import cluster_and_dedupe_facts, extract_facts_from_segments
+        from backend.summarizer.segmenter import segment_source_structured
+
+        segs = segment_source_structured(md, source_id=project_id, source_name=proj["title"])
+        facts = cluster_and_dedupe_facts(extract_facts_from_segments(segs))
+        with tempfile.TemporaryDirectory(prefix="nf_pptx_") as td:
+            out_p = Path(td) / "deck.pptx"
+            await asyncio.to_thread(export_slides_pptx, proj["title"], facts, out_p)
+            data = out_p.read_bytes()
+        return Response(
+            data,
+            media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            headers={"Content-Disposition": content_disposition_header("attachment", f"{base}.pptx")},
+        )
     if fmt == "png":
         built = build_pdf_html(markdown_text=md, title=proj["title"], theme_id=proj["theme"] or "parchment")
         with tempfile.TemporaryDirectory(prefix="nf_png_") as td:
@@ -703,12 +719,146 @@ async def pg_images_status(ctx: dict[str, Any] = Depends(require_pg_user)) -> di
 
 
 @router.get("/images/ledger/{project_id}")
-async def pg_images_ledger(project_id: str, ctx: dict[str, Any] = Depends(require_pg_user)) -> list[dict[str, Any]]:
+async def pg_images_ledger(project_id: str, ctx: dict[str, Any] = Depends(require_pg_user)) -> dict[str, Any]:
     if await _repo(ctx).get_project(project_id) is None:
         raise HTTPException(status_code=404, detail="Project not found")
     async with user_scoped_session(pg_runtime.require_sf(), ctx["user"]["id"]) as session:
-        rows = (await session.execute(text("SELECT id, slot_id, section_title, purpose, concept, decision, locked, size_pct, caption FROM figures WHERE project_id = :pid ORDER BY created_at ASC"), {"pid": uuid.UUID(project_id)})).mappings().all()
-    return [{**dict(r), "id": str(r["id"])} for r in rows]
+        rows = (
+            await session.execute(
+                text(
+                    "SELECT id, slot_id, section_title, purpose, concept, prompt, style_lock, checkpoint, "
+                    "workflow_hash, seed, candidate_idx, checks, vision, decision, locked, size_pct, caption "
+                    "FROM figures WHERE project_id = :pid ORDER BY created_at ASC"
+                ),
+                {"pid": uuid.UUID(project_id)},
+            )
+        ).mappings().all()
+    by_slot: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        sid = str(r["slot_id"])
+        if sid not in by_slot:
+            by_slot[sid] = {
+                "slot_id": sid,
+                "section_title": r["section_title"],
+                "purpose": r["purpose"],
+                "concept": r["concept"],
+                "prompt": r["prompt"],
+                "style_lock": r["style_lock"],
+                "checkpoint": r["checkpoint"],
+                "workflow_hash": r["workflow_hash"],
+                "aspect_ratio": "3:2",
+                "size_pct": int(r["size_pct"] or 60),
+                "align": "center",
+                "caption": r["caption"] or "",
+                "locked": bool(r["locked"]),
+                "decision": r["decision"],
+                "selected_candidate_id": str(r["id"]) if r["decision"] in {"selected", "accepted"} else None,
+                "selected_filename": "",
+                "candidates": [],
+            }
+        slot_obj = by_slot[sid]
+        slot_obj["candidates"].append({
+            "id": str(r["id"]),
+            "slot_id": sid,
+            "candidate_idx": int(r["candidate_idx"] or 0),
+            "filename": "",
+            "seed": int(r["seed"] or 0),
+            "checkpoint": r["checkpoint"],
+            "workflow_hash": r["workflow_hash"],
+            "cache_key": "",
+            "decision": r["decision"],
+            "checks": dict(r["checks"] or {}),
+            "vision": dict(r["vision"] or {}),
+        })
+        if r["decision"] in {"selected", "accepted"}:
+            slot_obj["selected_candidate_id"] = str(r["id"])
+            slot_obj["decision"] = r["decision"]
+    return {"slots": list(by_slot.values())}
+
+
+@router.post("/images/slot/{slot_id}/action")
+async def pg_images_slot_action(slot_id: str, body: dict[str, Any], ctx: dict[str, Any] = Depends(require_pg_user)) -> dict[str, Any]:
+    pid = str(body.get("project_id") or "")
+    action = str(body.get("action") or "").lower()
+    if not pid or await _repo(ctx).get_project(pid) is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if action not in {"accept", "lock", "unlock", "remove", "resize", "move", "swap_tool"}:
+        raise HTTPException(status_code=400, detail=f"Unsupported figure action '{action}'")
+    async with user_scoped_session(pg_runtime.require_sf(), ctx["user"]["id"]) as session:
+        if action == "lock":
+            await session.execute(text("UPDATE figures SET locked = true, updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id})
+        elif action == "unlock":
+            await session.execute(text("UPDATE figures SET locked = false, updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id})
+        elif action == "accept":
+            cand_id = str(body.get("candidate_id") or "")
+            await session.execute(text("UPDATE figures SET decision = 'rejected', updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id})
+            if cand_id:
+                await session.execute(text("UPDATE figures SET decision = 'accepted', updated_at = now() WHERE project_id = :pid AND slot_id = :sid AND id = :cid"), {"pid": uuid.UUID(pid), "sid": slot_id, "cid": uuid.UUID(cand_id)})
+        elif action == "remove":
+            await session.execute(text("UPDATE figures SET decision = 'removed', updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id})
+        elif action == "resize":
+            sz = max(30, min(100, int(body.get("size_pct") or 60)))
+            await session.execute(text("UPDATE figures SET size_pct = :sz, updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id, "sz": sz})
+        elif action == "move":
+            sec = str(body.get("section_title") or "").strip()
+            if sec:
+                await session.execute(text("UPDATE figures SET section_title = :sec, updated_at = now() WHERE project_id = :pid AND slot_id = :sid"), {"pid": uuid.UUID(pid), "sid": slot_id, "sec": sec})
+    return await pg_images_ledger(pid, ctx)
+
+
+@router.post("/images/slot/{slot_id}/replace")
+async def pg_images_slot_replace(
+    slot_id: str,
+    project_id: str = Form(...),
+    file: UploadFile = File(...),
+    ctx: dict[str, Any] = Depends(require_pg_user),
+) -> dict[str, Any]:
+    if await _repo(ctx).get_project(project_id) is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    data = await file.read()
+    if not data or len(data) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Upload an image up to 15 MB.")
+    ctype = (file.content_type or "image/png").lower()
+    if not ctype.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Only image uploads are allowed.")
+    uid = str(ctx["user"]["id"])
+    safe_name = safe_real_filename(file.filename or "figure", ".png")
+    stored = pg_runtime.require_minio().put_user_object(
+        user_id=uid,
+        project_id=project_id,
+        filename=safe_name,
+        content=data,
+        content_type=ctype,
+        prefix="figures",
+    )
+    async with user_scoped_session(pg_runtime.require_sf(), uid) as session:
+        oid = uuid7()
+        await session.execute(
+            text(
+                """INSERT INTO objects (id, user_id, project_id, bucket, object_key, filename, content_type, size_bytes, sha256, kind, original_name)
+                   VALUES (:id, :uid, :pid, :bkt, :ok, :fn, :ct, :sz, :sh, 'figure', :orig)"""
+            ),
+            {
+                "id": oid,
+                "uid": uuid.UUID(uid),
+                "pid": uuid.UUID(project_id),
+                "bkt": stored["bucket"],
+                "ok": stored["object_key"],
+                "fn": safe_name,
+                "ct": ctype,
+                "sz": len(data),
+                "sh": hashlib.sha256(data).hexdigest(),
+                "orig": file.filename or safe_name,
+            },
+        )
+        await session.execute(
+            text(
+                "UPDATE figures SET object_id = :oid, decision = 'accepted', locked = true, updated_at = now() "
+                "WHERE project_id = :pid AND slot_id = :sid"
+            ),
+            {"oid": oid, "pid": uuid.UUID(project_id), "sid": slot_id},
+        )
+    return await pg_images_ledger(project_id, ctx)
 
 
 @router.post("/chat/cancel/{request_id}")
@@ -761,6 +911,9 @@ async def pg_chat_stream(body: dict[str, Any], ctx: dict[str, Any] = Depends(req
 
 @router.post("/pipeline/run")
 async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(require_pg_user)) -> Response:
+    from backend.pdf.page_fit import fit_markdown_and_render_pdf
+    from backend.prompt_engine.pipeline import run_staged_pipeline
+
     repo = _repo(ctx)
     pid = str(body.get("project_id") or "")
     prompt = str(body.get("prompt") or body.get("message") or "").strip()
@@ -776,8 +929,50 @@ async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(re
     elif not await repo.get_project(pid):
         _SEEN_REQUEST_IDS.pop(req_id, None)
         raise HTTPException(status_code=404, detail="Project not found")
+    proj = await repo.get_project(pid) or {"title": prompt[:60] or "Study Notes", "theme": "codex"}
     model = str(body.get("model") or os.getenv("DEFAULT_MODEL", "qwen3.5:9b"))
     speed_preset = str(body.get("speed_preset") or "balanced").lower()
+    raw_mode = str(body.get("prompt_id") or body.get("mode_id") or "auto").lower()
+    mode_map = {
+        "dsa": "cs_dsa", "cs_dsa": "cs_dsa",
+        "ml": "cs_aiml", "aiml": "cs_aiml", "cs_aiml": "cs_aiml",
+        "hld": "cs_hld", "system_design": "cs_hld", "cs_hld": "cs_hld",
+        "core": "cs_core", "cs_core": "cs_core",
+        "sql": "cs_sql", "cs_sql": "cs_sql",
+        "math": "cs_math_ml", "cs_math_ml": "cs_math_ml",
+        "concept": "cs_concept_explainer", "cs_concept_explainer": "cs_concept_explainer",
+    }
+    mode_id = mode_map.get(raw_mode, "cs_dsa")
+    target_min = int(body["target_min"]) if body.get("target_min") else None
+    target_max = int(body["target_max"]) if body.get("target_max") else target_min
+    target_pages = max(1, target_max or target_min or 2)
+    req_layout = str(body.get("layout") or ("cheatsheet_2col" if body.get("length_choice") == "cheat_sheet" else "flowing"))
+    theme_id = str(body.get("theme") or proj.get("theme") or "codex")
+    if theme_id == "auto":
+        theme_id = "codex"
+    expand_gk = bool(body.get("expand_general_knowledge", False))
+    include_cover = bool(body.get("include_cover", False))
+    include_toc = bool(body.get("include_toc", False))
+
+    # Pull any saved source chunks for this project to feed run_staged_pipeline
+    sf = pg_runtime.require_sf()
+    async with user_scoped_session(sf, ctx["user"]["id"]) as session:
+        src_rows = (
+            await session.execute(
+                text("SELECT chunk_code, content FROM chunks WHERE project_id = :pid ORDER BY id LIMIT 40"),
+                {"pid": uuid.UUID(pid)},
+            )
+        ).mappings().all()
+    chunks_in: list[dict[str, str]] = [
+        {"id": str(r["chunk_code"] or f"c{i}"), "text": str(r["content"] or "")}
+        for i, r in enumerate(src_rows, start=1)
+        if str(r["content"] or "").strip()
+    ]
+    if prompt:
+        chunks_in.insert(0, {"id": "c_prompt", "text": prompt})
+    if not chunks_in:
+        chunks_in = [{"id": "c_prompt", "text": "Create concise study notes."}]
+
     cancel_ev = asyncio.Event()
     _ACTIVE_CANCELS[req_id] = (cancel_ev, str(ctx["user"]["id"]))
 
@@ -786,6 +981,7 @@ async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(re
         await repo.add_message(pid, role="user", content=prompt or "Generate study notes")
         stage_log: list[dict[str, Any]] = []
         stage_starts: dict[str, tuple[str, float]] = {}
+        ev_queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
 
         def _stage_ev(stage: str, status: str, detail: str = "") -> str:
             now_iso = datetime.now(timezone.utc).isoformat()
@@ -803,57 +999,93 @@ async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(re
                 stage_log.append(payload)
             return f"event: stage\ndata: {json.dumps(payload)}\n\n"
 
+        async def _emit(ev_name: str, data: dict[str, Any]) -> None:
+            await ev_queue.put((ev_name, data))
+
         yield _stage_ev("ANALYZE", "running")
-        yield _stage_ev("ANALYZE", "done", f"{len(prompt.split())} words")
+        yield _stage_ev("ANALYZE", "done", f"{sum(len(c['text'].split()) for c in chunks_in)} words")
         yield _stage_ev("WRITE", "running")
-        chunks: list[str] = []
+
         try:
-            async with httpx.AsyncClient(timeout=180.0) as c:
-                async with c.stream(
-                    "POST",
-                    f"{_ollama_url()}/api/chat",
-                    json={
-                        "model": model,
-                        "stream": True,
-                        "think": False,
-                        "messages": [
-                            {"role": "system", "content": "Write crisp, accurate Markdown study notes starting with '# Title' and '> **TL;DR:** ...'. Never invent facts."},
-                            {"role": "user", "content": prompt or "Create concise study notes."},
-                        ],
-                        "options": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "presence_penalty": 1.2},
-                    },
-                ) as resp:
-                    async for line in resp.aiter_lines():
-                        if cancel_ev.is_set():
-                            break
-                        if not line:
-                            continue
-                        try:
-                            tok = ((json.loads(line).get("message") or {}).get("content")) or ""
-                            if tok:
-                                chunks.append(tok)
-                                yield f"event: token\ndata: {json.dumps({'token': tok})}\n\n"
-                        except Exception:
-                            continue
-            md = "".join(chunks).strip()
-            yield _stage_ev("WRITE", "done", f"{len(md.split())} words")
+            pipe_task = asyncio.create_task(
+                run_staged_pipeline(
+                    chunks=chunks_in,
+                    mode_id=mode_id,
+                    target_pages=target_pages,
+                    speed_preset=speed_preset,
+                    layout=req_layout,
+                    include_cover=include_cover,
+                    include_toc=include_toc,
+                    expand_gk=expand_gk,
+                    model=model,
+                    ollama_base_url=_ollama_url(),
+                    use_embeddings=False,
+                    emit=_emit,
+                )
+            )
+            while not pipe_task.done() or not ev_queue.empty():
+                if cancel_ev.is_set() and not pipe_task.done():
+                    pipe_task.cancel()
+                    break
+                try:
+                    item = await asyncio.wait_for(ev_queue.get(), timeout=0.15)
+                except asyncio.TimeoutError:
+                    continue
+                if item is None:
+                    break
+                ev_name, data = item
+                if ev_name == "token":
+                    tok = str(data.get("text") or "")
+                    if tok:
+                        yield f"event: token\ndata: {json.dumps({'delta': tok, 'token': tok})}\n\n"
+            res = await pipe_task
+            md_raw = str(res.get("markdown") or "").strip()
+            yield _stage_ev("WRITE", "done", f"{len(md_raw.split())} words")
+
             if speed_preset == "fast":
                 yield _stage_ev("VERIFY", "skipped", "fast preset")
                 yield _stage_ev("POLISH", "skipped", "fast preset")
             else:
                 yield _stage_ev("VERIFY", "running")
-                yield _stage_ev("VERIFY", "done", "checked")
-                yield _stage_ev("POLISH", "skipped" if speed_preset == "balanced" else "running")
-                if speed_preset != "balanced":
+                yield _stage_ev("VERIFY", "done", f"fact_cov={res.get('fact_coverage', 1.0):.2f}")
+                if speed_preset == "balanced":
+                    yield _stage_ev("POLISH", "skipped", "balanced preset")
+                else:
+                    yield _stage_ev("POLISH", "running")
                     yield _stage_ev("POLISH", "done", "polished")
+
+            # Canonical shared tighten/expand PDF page-fit loop (same function used by evals/run_live_p7.py!)
             yield _stage_ev("RENDER", "running")
-            if md:
-                await repo.save_document(pid, md, summary="Pipeline generated")
-            yield _stage_ev("RENDER", "done", "ready")
-            if md:
+            final_md = md_raw
+            page_info: dict[str, Any] = {"actual_pages": None, "within_15pct": True}
+            if md_raw:
+                with tempfile.TemporaryDirectory(prefix="nf_pipe_fit_") as td:
+                    out_pdf = Path(td) / "fitted.pdf"
+                    final_md, page_info, _built, _pdf_info, _lint_info = await fit_markdown_and_render_pdf(
+                        markdown_text=md_raw,
+                        title=str(res.get("title") or proj.get("title") or "Study Notes"),
+                        theme_id=theme_id,
+                        layout=req_layout,
+                        code_theme="light",
+                        include_cover=include_cover,
+                        include_toc=include_toc,
+                        out_pdf=out_pdf,
+                        target_min=target_min or target_pages,
+                        target_max=target_max or target_pages,
+                        tolerance_pct=15,
+                        run_adjust_loop=True,
+                    )
+                await repo.save_document(pid, final_md, summary="Pipeline generated")
+                yield f"event: markdown_replace\ndata: {json.dumps({'markdown': final_md})}\n\n"
+            yield _stage_ev("RENDER", "done", str(page_info.get("label") or "ready"))
+
+            if final_md:
                 await repo.add_message(pid, role="assistant", content="Notes generated and saved to PostgreSQL.", model=model)
             await repo.finish_job(jid, status="done")
-            yield f"event: done\ndata: {json.dumps({'project_id': pid, 'job_id': jid, 'words': len(md.split()), 'stages': list(stage_log)})}\n\n"
+            yield f"event: done\ndata: {json.dumps({'project_id': pid, 'job_id': jid, 'words': len(final_md.split()), 'stages': list(stage_log), 'page_info': page_info})}\n\n"
+        except asyncio.CancelledError:
+            await repo.finish_job(jid, status="cancelled")
+            yield f"event: error\ndata: {json.dumps({'error': 'Cancelled by user'})}\n\n"
         except Exception as exc:
             await repo.finish_job(jid, status="error", error_code=type(exc).__name__)
             yield f"event: error\ndata: {json.dumps({'error': str(exc)[:200]})}\n\n"

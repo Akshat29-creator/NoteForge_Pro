@@ -1,0 +1,24 @@
+id: ho_07_messy_bplustree_ocr
+category: holdout_messy_ocr
+mode_id: cs_core
+target_pages: 2
+title: B+ Tree Disk Indexing (Scanned Notes)
+source_text: |
+  [OCR ~71% conf]  B+ Tr3e vs B-Tree  -- DBMS disk pg size 4KB/16KB
+  internal ndoes: keys + child ptrs ONLY (no row data -> higher fan0ut M, e.g. 200-500!!)
+  leaf ndoes: ALL data ptrs / rows, linked doubly <-> for fast RANGE scans (WHERE id BETWEEN 10 AND 99)
+  height = O(log_M N) -> ~3-4 disk I/Os for millions of rows
+  SPLIT rule: when leaf overflows M keys, split half-half, COPY middle key UP to parent (internal split PUSHES up)
+  [smudge] sequential write append better? compare LSM tree later...
+  search always goes root->leaf (uniform depth, predictable latency)
+expected_sections:
+  - Intuition
+  - Comparison
+  - Complexity
+expected_terms:
+  - fanout
+  - leaf
+  - range
+expect_code: false
+expect_mermaid: false
+expect_katex: false

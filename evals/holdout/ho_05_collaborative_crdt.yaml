@@ -1,0 +1,25 @@
+id: ho_05_collaborative_crdt
+category: holdout_hld
+mode_id: cs_hld
+target_pages: 3
+title: Collaborative Text Editor (OT vs CRDT)
+source_text: |
+  A real-time collaborative editor lets multiple concurrent users edit one shared document
+  over WebSockets with sub-100ms perceived latency. Operational Transformation (OT) transforms
+  incoming character insert/delete operations against concurrent ops via a central server,
+  requiring a strict server ordering to converge. Conflict-free Replicated Data Types (CRDTs)
+  such as RGA or Yjs attach unique sortable IDs (Lamport clock + replica ID) to every character
+  so peers merge offline edits commutatively without a central coordinator. Trade-off: CRDTs
+  simplify peer-to-peer and offline sync but accumulate tombstone metadata that needs periodic
+  garbage collection and snapshots. Persist operation logs plus compacted document snapshots.
+expected_sections:
+  - Requirements
+  - Architecture
+  - Trade-offs
+expected_terms:
+  - CRDT
+  - WebSockets
+  - tombstone
+expect_code: false
+expect_mermaid: true
+expect_katex: false

@@ -1,0 +1,40 @@
+id: sql_02_joins_indexes
+category: sql
+mode_id: cs_sql
+target_pages: 2
+title: SQL Joins and B-Tree Indexes
+source_text: 'Dialect: PostgreSQL. Tables: users(id, email) and orders(id, user_id,
+  total_cents).
+
+  ```sql
+
+  SELECT u.email, COALESCE(SUM(o.total_cents), 0) AS spend
+
+  FROM users u
+
+  LEFT JOIN orders o ON o.user_id = u.id
+
+  GROUP BY u.email;
+
+  ```
+
+  INNER JOIN keeps matched rows only; LEFT JOIN preserves unmatched left rows with
+  NULLs. A B-tree index on orders(user_id) turns sequential scans into index scans
+  for selective lookups. Postgres does not allow inline ENUM(...) inside CREATE TABLE;
+  use CHECK constraints or CREATE TYPE.'
+expected_sections:
+- Intuition
+- Query
+- Indexes
+- Pitfalls
+expected_terms:
+- LEFT JOIN
+- B-tree
+- sequential scan
+- CHECK
+expect_code: true
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: How should enum-like statuses be modeled in PostgreSQL?
+  must_contain: CHECK

@@ -1,0 +1,32 @@
+# NoteForge Pro — Summarization & Compression Budgets (used by Rule S3 and Phase 2 Engine)
+version: 1
+
+modes:
+  cheat_sheet:
+    compression_ratio_min: 0.08
+    compression_ratio_max: 0.45
+    facts_per_page_min: 8
+    facts_per_page_max: 18
+    tldr_words_min: 35
+    tldr_words_max: 60
+  standard:
+    compression_ratio_min: 0.25
+    compression_ratio_max: 1.60
+    facts_per_page_min: 5
+    facts_per_page_max: 12
+    tldr_words_min: 40
+    tldr_words_max: 70
+  deep_dive:
+    compression_ratio_min: 0.50
+    compression_ratio_max: 3.50
+    facts_per_page_min: 4
+    facts_per_page_max: 10
+    tldr_words_min: 40
+    tldr_words_max: 70
+  default:
+    compression_ratio_min: 0.15
+    compression_ratio_max: 3.00
+    facts_per_page_min: 4
+    facts_per_page_max: 14
+    tldr_words_min: 40
+    tldr_words_max: 70

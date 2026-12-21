@@ -1,0 +1,21 @@
+id: tiny_01_latency_throughput
+category: tiny_prompt
+mode_id: cs_concept_explainer
+target_pages: 3
+title: Latency vs Throughput
+source_text: Latency vs Throughput
+expected_sections:
+- Core Definitions
+- Trade-Off
+- Worked Example
+- Quick Revision
+expected_terms:
+- latency
+- throughput
+- concurrency
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: Topic requested?
+  must_contain: Latency

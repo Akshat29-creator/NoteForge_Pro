@@ -1,0 +1,357 @@
+# NoteForge Pro — Phase 0 Failure Analysis Catalog
+# Audited 22 generated PDFs (docs/samples/, samples/, scratch/lvt_live/, scratch/codex_renders/,
+# scratch/*_3col_table.pdf, dsa_showcase_fixed.pdf, verify_legend_blueprint.pdf, and uploaded
+# M3_Kitchen_Sink_Showcase_academic_ink.pdf).
+# Every distinct defect maps to a planned rule ID (Phase 1+) or a regression test + fixture,
+# or is explicitly marked automatable: false with justification.
+
+version: 1
+audit_date: "2026-12-21"
+pdfs_audited: 22
+
+taxonomy_counts:
+  content: 6
+  summarization: 4
+  structure: 4
+  language: 3
+  math_code: 4
+  layout: 10
+  images: 4
+  consistency: 2
+
+failures:
+  # --- CONTENT ---
+  - id: F-CON-01
+    category: content
+    subtype: wrong_mode
+    pdf: "before_latency_vs_throughput.pdf (8p)"
+    evidence: "Applied full HLD template (API Design, Data Model, Kafka, Redis) to a 3-word concept prompt 'Latency vs Throughput'."
+    automatable: true
+    target_rule: T1
+    regression_test: "tests/unit/test_image_policy_and_defects.py::test_mode_selection_and_tiny_clarify"
+
+  - id: F-CON-02
+    category: content
+    subtype: invented_number
+    pdf: "before_latency_vs_throughput.pdf (8p)"
+    evidence: "Invented '1,000,000 req/sec', '$500,000/month', and '10,000 instances' with unstated '$50/instance/month' unit assumption."
+    automatable: true
+    target_rule: C2
+    regression_test: "tests/unit/test_rules_engine.py::test_c2_ungrounded_numbers"
+
+  - id: F-CON-03
+    category: content
+    subtype: fabricated_chart_data
+    pdf: "m3_kitchen_sink.pdf (p4)"
+    evidence: "Chart titled 'Steps Required at N = 1,000,000 (Log Visual)' plotted vague 'Relative Score' bars (~20, ~62, ~180) instead of real benchmark values (20, 2000, 1000000)."
+    automatable: true
+    target_rule: C2
+    regression_test: "tests/unit/test_rules_engine.py::test_chart_numbers_match_facts"
+
+  - id: F-CON-04
+    category: content
+    subtype: unlabeled_general_knowledge
+    pdf: "before_latency_vs_throughput.pdf (p3)"
+    evidence: "Short prompt generated general-knowledge capacity estimates without cover provenance label ('sourced X%, general knowledge Y%')."
+    automatable: true
+    target_rule: C7
+    regression_test: "tests/unit/test_rules_engine.py::test_c7_general_knowledge_label"
+
+  - id: F-CON-05
+    category: content
+    subtype: missing_key_topic
+    pdf: "acceptance_1_binary_search.pdf (p2)"
+    evidence: "Only checked target=3 (1-step match) as primary dry-run; omitted edge-case trace from main table."
+    automatable: false
+    reason: "Judging pedagogical depth of a chosen dry-run example requires human review or weak LLM critique."
+
+  - id: F-CON-06
+    category: content
+    subtype: untagged_claim
+    pdf: "acceptance_3_system_design.pdf (p2)"
+    evidence: "Non-functional assumption 'Peak write throughput is assumed to be ~2.6x average monthly rate' lacked explicit fact provenance tag."
+    automatable: true
+    target_rule: C1
+    regression_test: "tests/unit/test_rules_engine.py::test_c1_fact_tags"
+
+  # --- SUMMARIZATION ---
+  - id: F-SUM-01
+    category: summarization
+    subtype: no_tldr
+    pdf: "before_latency_vs_throughput.pdf; before_3col_table.pdf"
+    evidence: "Both PDFs exported with tldr=0 (missing TL;DR summary box)."
+    automatable: true
+    target_rule: S1
+    regression_test: "tests/unit/test_rules_engine.py::test_s1_tldr_required_and_word_bounds"
+
+  - id: F-SUM-02
+    category: summarization
+    subtype: redundant_quick_revision
+    pdf: "after_latency_vs_throughput_v1..v3.pdf (p4)"
+    evidence: "Quick Revision repeated 'review core definition, metric, and trade-off.' 4 times verbatim across 4 bullets (qr_rep=4)."
+    automatable: true
+    target_rule: S4
+    regression_test: "tests/unit/test_rules_engine.py::test_s4_duplicate_bullets_and_s5_standalone_qr"
+
+  - id: F-SUM-03
+    category: summarization
+    subtype: too_long
+    pdf: "before_latency_vs_throughput.pdf (8p vs 3-4p target); user_m3_academic_ink.pdf (14p for 864w)"
+    evidence: "Target 3-4 pages expanded to 8 pages; M3 academic_ink took 14 pages for 864 words (61 w/page)."
+    automatable: true
+    target_rule: T1
+    regression_test: "tests/unit/test_pdf_exact_pages_and_render_done.py"
+
+  - id: F-SUM-04
+    category: summarization
+    subtype: shallow_boilerplate_subtitle
+    pdf: "before_latency_vs_throughput.pdf (p1)"
+    evidence: "Cover subtitle read 'Focused technical guide covering System Design: Latency vs Throughput.' instead of TL;DR-derived summary."
+    automatable: true
+    target_rule: S2
+    regression_test: "tests/unit/test_rules_engine.py::test_s2_section_openers_and_subtitle"
+
+  # --- STRUCTURE ---
+  - id: F-STR-01
+    category: structure
+    subtype: raw_markdown_callout_leak
+    pdf: "user_m3_academic_ink.pdf (9 leaks); acceptance_1_binary_search.pdf (p2 '::: tip')"
+    evidence: "Unparsed '::: definition', '::: remember', '::: tip', '::: mnemonic', and '**Prerequisite:**' rendered verbatim in PDF text."
+    automatable: true
+    target_rule: T1
+    regression_test: "tests/unit/test_rules_engine.py::test_no_raw_markdown_leaks"
+
+  - id: F-STR-02
+    category: structure
+    subtype: raw_markdown_table_leak
+    pdf: "acceptance_1_binary_search.pdf (p2)"
+    evidence: "Pipe table for target=6 trace rendered as raw literal text because preceding paragraph lacked blank line."
+    automatable: true
+    target_rule: T1
+    regression_test: "tests/unit/test_rules_engine.py::test_no_raw_pipe_table_leak"
+
+  - id: F-STR-03
+    category: structure
+    subtype: raw_bullet_hyphen_leak
+    pdf: "acceptance_2_ml_notes.pdf (p3); after_latency_vs_throughput_v3.pdf (p2)"
+    evidence: "Literal '- x_i ...' hyphens and '* p50 (Median):' asterisks rendered inline instead of HTML <ul><li> lists."
+    automatable: true
+    target_rule: T1
+    regression_test: "tests/unit/test_rules_engine.py::test_list_normalization"
+
+  - id: F-STR-04
+    category: structure
+    subtype: toc_missing_page_numbers
+    pdf: "acceptance_2_ml_notes.pdf (p2); acceptance_3_system_design.pdf (p2); before_latency_vs_throughput.pdf (p2)"
+    evidence: "TOC listed numbered sections (01..17) without target page numbers."
+    automatable: true
+    target_rule: L6
+    regression_test: "tests/unit/test_rules_engine.py::test_l6_toc_page_numbers"
+
+  # --- LANGUAGE ---
+  - id: F-LAN-01
+    category: language
+    subtype: banned_meta_phrase
+    pdf: "before_latency_vs_throughput.pdf (p3); acceptance_3_system_design.pdf (p3)"
+    evidence: "'No specific traffic numbers were provided in the prompt' and 'Based strictly on the provided transcript assumptions:'."
+    automatable: true
+    target_rule: C5
+    regression_test: "tests/unit/test_rules_engine.py::test_c5_banned_meta_phrases"
+
+  - id: F-LAN-02
+    category: language
+    subtype: awkward_phrasing_grammar
+    pdf: "after_latency_vs_throughput_v3.pdf (p3)"
+    evidence: "'Latency is the time Chef takes to cook your steak.' (missing article, awkward capitalization)."
+    automatable: false
+    reason: "Subtle natural-language grammar and register nuances cannot be caught reliably by deterministic rules."
+
+  - id: F-LAN-03
+    category: language
+    subtype: duplicate_body_lines
+    pdf: "acceptance_2_ml_notes.pdf (dup=2); acceptance_3_system_design.pdf (dup=2); master_cs_notes_book.pdf (dup=3)"
+    evidence: "Repeated prose/bullets across adjacent sections inflated word count without adding facts."
+    automatable: true
+    target_rule: S4
+    regression_test: "tests/unit/test_rules_engine.py::test_s4_duplicate_bullets"
+
+  # --- MATH / CODE ---
+  - id: F-MAT-01
+    category: math_code
+    subtype: sql_dialect_mismatch
+    pdf: "before_latency_vs_throughput.pdf (p4)"
+    evidence: "Inline ENUM('PENDING', 'SHIPPED', 'DELIVERED') inside PostgreSQL CREATE TABLE (invalid Postgres syntax; requires CREATE TYPE or CHECK)."
+    automatable: true
+    target_rule: M2
+    regression_test: "tests/unit/test_rules_engine.py::test_m2_sql_dialect_validation"
+
+  - id: F-MAT-02
+    category: math_code
+    subtype: undefined_math_symbols
+    pdf: "acceptance_2_ml_notes.pdf (p3)"
+    evidence: "Used \\Omega(\\theta), \\lambda, J_{data}, and J_{total} without defining \\Omega or \\lambda before/after display formula."
+    automatable: true
+    target_rule: M1
+    regression_test: "tests/unit/test_rules_engine.py::test_m1_math_symbol_definitions"
+
+  - id: F-MAT-03
+    category: math_code
+    subtype: awkward_code_line_wrap
+    pdf: "acceptance_1_binary_search.pdf (p2)"
+    evidence: "Line 6 comment wrapped mid-expression ('# Prevent overflow by doing (low +' / 'high) // 2')."
+    automatable: true
+    target_rule: L4
+    regression_test: "tests/unit/test_rules_engine.py::test_code_line_no_midword_wrap"
+
+  - id: F-MAT-04
+    category: math_code
+    subtype: display_math_bloat_for_simple_arithmetic
+    pdf: "acceptance_3_system_design.pdf (p3)"
+    evidence: "11 simple key=value arithmetic lines each rendered inside a padded display-math card box, wasting an entire page."
+    automatable: false
+    reason: "Visual judgment of when to inline arithmetic vs use display math requires heuristic tuning plus visual review."
+
+  # --- LAYOUT ---
+  - id: F-LAY-01
+    category: layout
+    subtype: blank_page_excess_whitespace
+    pdf: "acceptance_2_ml_notes.pdf (p2 ~55% blank); user_m3_academic_ink.pdf (p5=16w, p8=16w); before_latency_vs_throughput.pdf (p4 ~45% blank); master_cs_notes_book.pdf"
+    evidence: "Lint flagged blank_page; non-final pages exceeded 35% blank space due to pushed diagrams or short trailing blocks."
+    automatable: true
+    target_rule: L1
+    regression_test: "backend/pdf/lint.py::lint_pdf(no_excess_blank_pages)"
+
+  - id: F-LAY-02
+    category: layout
+    subtype: orphan_heading
+    pdf: "acceptance_2_ml_notes.pdf; acceptance_3_system_design.pdf; master_cs_notes_book.pdf; user_m3_academic_ink.pdf"
+    evidence: "Lint flagged orphan_heading at bottom of non-final pages."
+    automatable: true
+    target_rule: L2
+    regression_test: "backend/pdf/lint.py::lint_pdf(no_orphaned_headings)"
+
+  - id: F-LAY-03
+    category: layout
+    subtype: split_callout_or_block
+    pdf: "before_latency_vs_throughput.pdf (p6->p7); acceptance_1_binary_search.pdf (p2); after_latency_vs_throughput_v3.pdf (p3->p4)"
+    evidence: "'10 Failure Modes' split Risk:/Mitigation: across p6->p7; restaurant-kitchen paragraph split mid-sentence across p3->p4."
+    automatable: true
+    target_rule: L3
+    regression_test: "tests/unit/test_rules_engine.py::test_l3_keep_together_blocks"
+
+  - id: F-LAY-04
+    category: layout
+    subtype: outside_content_box
+    pdf: "lvt_live_report.json (after_latency_vs_throughput.pdf p3, p4)"
+    evidence: "Element bounding box extended beyond page content box on pages 3 and 4."
+    automatable: true
+    target_rule: L4
+    regression_test: "tests/unit/test_fixpass_9.py::test_item1_multicol_tables_and_lint_content_box"
+
+  - id: F-LAY-05
+    category: layout
+    subtype: missing_pdf_bookmarks
+    pdf: "codex_dsa.pdf; codex_aiml.pdf; codex_hld.pdf; variant_codex_dark.pdf; variant_codex_print.pdf"
+    evidence: "All 5 Codex render snapshots had outline=0 (bm=0); later fixed in docs_sample_dsa.pdf (outline=3)."
+    automatable: true
+    target_rule: L8
+    regression_test: "backend/pdf/lint.py::lint_pdf(bookmarks_present)"
+
+  - id: F-LAY-06
+    category: layout
+    subtype: raw_chromium_metadata
+    pdf: "codex_dsa.pdf"
+    evidence: "PDF metadata read Producer='Skia/PDF m161' Creator='Chromium' instead of NoteForge Pro metadata (fixed in docs_sample_dsa.pdf)."
+    automatable: true
+    target_rule: L8
+    regression_test: "tests/unit/test_rules_engine.py::test_pdf_metadata_fields"
+
+  - id: F-LAY-07
+    category: layout
+    subtype: last_page_very_sparse
+    pdf: "m3_kitchen_sink.pdf (p5 ~65% blank); before_latency_vs_throughput.pdf (p8 ~55% blank)"
+    evidence: "Trailing content spilled onto a sparsely populated final page."
+    automatable: false
+    reason: "Last page is exempt from L1 hard block; tight balancing is handled best-effort by page_fit."
+
+  - id: F-LAY-08
+    category: layout
+    subtype: oversize_table_in_3col
+    pdf: "before_3col_table.pdf"
+    evidence: "Wide comparison table crowded inside 3-column layout prior to column-span: all fix."
+    automatable: true
+    target_rule: L4
+    regression_test: "tests/unit/test_fixpass_9.py::test_item1_multicol_tables_and_lint_content_box"
+
+  - id: F-LAY-09
+    category: layout
+    subtype: bold_pill_chip_overuse
+    pdf: "acceptance_1_binary_search.pdf (p2)"
+    evidence: "Multi-word lead-ins ('Empty Array:', 'Integer Overflow:') rendered with heavy pill styling instead of short key-term chips only."
+    automatable: true
+    target_rule: Y1
+    regression_test: "tests/unit/test_redesign.py"
+
+  - id: F-LAY-10
+    category: layout
+    subtype: min_font_size_unverified
+    pdf: "all 22 PDFs"
+    evidence: "No automated PDF Lint rule currently verifies minimum 8pt font size inside code blocks and dense tables."
+    automatable: true
+    target_rule: L10
+    regression_test: "tests/unit/test_rules_engine.py::test_l10_min_font_size"
+
+  # --- IMAGES / DIAGRAMS ---
+  - id: F-IMG-01
+    category: images
+    subtype: oversize_image
+    pdf: "user_m3_academic_ink.pdf; lvt_live_report.json (after_latency_vs_throughput.pdf p4)"
+    evidence: "Lint flagged oversize_image (>32% of content height)."
+    automatable: true
+    target_rule: I4
+    regression_test: "backend/pdf/lint.py::lint_pdf(no_oversize_images)"
+
+  - id: F-IMG-02
+    category: images
+    subtype: wrong_svg_pointer_positions
+    pdf: "m3_kitchen_sink.pdf (p4)"
+    evidence: "Binary Search SVG array visual stacked 'low, mid, high' all together under index [5] instead of distinct pointers."
+    automatable: false
+    reason: "Semantic correctness of pointer labels inside custom SVG diagrams requires spec-level validation or human check."
+
+  - id: F-IMG-03
+    category: images
+    subtype: caption_alt_dpi_unverified_in_rules
+    pdf: "all image PDFs"
+    evidence: "Caption/alt checks live only in lint_pdf(); DPI >= 150 at placement and PNG embedded metadata ledger are not yet enforced in a unified rule engine."
+    automatable: true
+    target_rule: I6
+    regression_test: "tests/unit/test_rules_engine.py::test_i_rules_dpi_alt_caption"
+
+  - id: F-IMG-04
+    category: images
+    subtype: diagram_text_readability
+    pdf: "before_latency_vs_throughput.pdf (p5)"
+    evidence: "Dense architecture diagram shrunk to tiny unreadable node labels inside flowing width."
+    automatable: true
+    target_rule: I3
+    regression_test: "tests/unit/test_rules_engine.py::test_mermaid_node_cap"
+
+  # --- CONSISTENCY ---
+  - id: F-CNS-01
+    category: consistency
+    subtype: numeric_contradiction_across_sections
+    pdf: "before_latency_vs_throughput.pdf (p2 vs p3)"
+    evidence: "Page 2 stated 'Throughput Goal: 10,000 RPS per service instance' while Page 3 used 'Baseline Throughput per Instance: 100 req/sec' (100x contradiction)."
+    automatable: true
+    target_rule: C3
+    regression_test: "tests/unit/test_rules_engine.py::test_c3_cross_section_numeric_conflict"
+
+  - id: F-CNS-02
+    category: consistency
+    subtype: rounding_drift_vs_source
+    pdf: "acceptance_3_system_design.pdf (p3)"
+    evidence: "Source transcript wrote '38.6 writes/sec'; generated PDF wrote '38.58 WPS' (minor rounding drift; both arithmetically consistent)."
+    automatable: true
+    target_rule: C3
+    regression_test: "tests/unit/test_rules_engine.py::test_c3_rounding_tolerance"

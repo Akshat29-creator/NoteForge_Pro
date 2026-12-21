@@ -327,7 +327,7 @@ def lint_sql_blocks(md_text: str, *, default_dialect: str = "postgresql") -> lis
 
         # 2. Optional sqlglot parse check when installed
         try:
-            import sqlglot  # type: ignore[import-not-found]
+            import sqlglot
             sg_dialect = "postgres" if dialect == "postgresql" else dialect
             for stmt in block.split(";"):
                 if stmt.strip():

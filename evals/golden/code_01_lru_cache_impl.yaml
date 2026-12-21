@@ -1,0 +1,29 @@
+id: code_01_lru_cache_impl
+category: code_heavy
+mode_id: cs_dsa
+target_pages: 2
+title: LRU Cache Implementation
+source_text: "An LRU cache achieves O(1) get and put using OrderedDict (hash map +\
+  \ doubly linked list).\n```python\nfrom collections import OrderedDict\nclass LRUCache:\n\
+  \    def __init__(self, cap):\n        self.cap = cap\n        self.od = OrderedDict()\n\
+  \    def get(self, k):\n        if k not in self.od: return -1\n        self.od.move_to_end(k)\n\
+  \        return self.od[k]\n    def put(self, k, v):\n        if k in self.od: self.od.move_to_end(k)\n\
+  \        self.od[k] = v\n        if len(self.od) > self.cap: self.od.popitem(last=False)\n\
+  c = LRUCache(2); c.put(1,10); c.put(2,20); c.get(1); c.put(3,30)\nprint(c.get(2),\
+  \ c.get(1))\n# Expected Output:\n# -1 10\n```\nTime O(1) per op, Space O(cap)."
+expected_sections:
+- Intuition
+- Algorithm
+- Code
+- Complexity
+expected_terms:
+- OrderedDict
+- O(1)
+- evict
+- move_to_end
+expect_code: true
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: What data structures give O(1) LRU?
+  must_contain: OrderedDict

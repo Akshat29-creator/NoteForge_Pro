@@ -314,7 +314,7 @@ def structural_theme_css(theme: dict[str, Any], density_level: int = 0) -> str:
         .nf-callout-warning .nf-callout-head {{ color: {copper} !important; }}
         .nf-callout-exam-alert {{ background: {t_cop} !important; border: 1px solid {copper}; border-left: 4px solid {copper} !important; position: relative; overflow: hidden; {hatch_css} }}
         .nf-callout-exam-alert .nf-callout-head {{ color: {copper} !important; }}
-        .nf-callout-exam-alert::after {{ content: 'HIGH YIELD'; position: absolute; top: 0; right: 0; background: {copper}; color: #FFFFFF; font-family: 'IBM Plex Sans', sans-serif; font-size: 6.5pt; font-weight: 700; padding: 2px 8px; letter-spacing: 0.08em; border-bottom-left-radius: 4px; }}
+        .nf-callout-exam-alert::after {{ content: 'HIGH YIELD'; position: absolute; top: 0; right: 0; background: {copper}; color: #FFFFFF; font-family: 'IBM Plex Sans', sans-serif; font-size: 8pt; font-weight: 700; padding: 2px 8px; letter-spacing: 0.08em; border-bottom-left-radius: 4px; }}
         .nf-callout-ai-added {{ border-left: 4px dashed {gold} !important; background: {"rgba(201,168,106,0.08)" if not is_dark else "rgba(201,168,106,0.12)"} !important; }}
         table {{ border: 1px solid {border}; border-radius: 4px; break-inside: avoid; }}
         table thead th {{ background: {theme['table_head_bg']} !important; color: {theme['table_head_ink']} !important; font-family: 'IBM Plex Sans', sans-serif; }}

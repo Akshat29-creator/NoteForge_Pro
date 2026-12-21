@@ -697,7 +697,7 @@ export default function App({
     }
   }
 
-  const handleExportFormat = (fmt: 'md' | 'html' | 'docx' | 'png' | 'anki' | 'json' | 'zip') => {
+  const handleExportFormat = (fmt: 'md' | 'html' | 'docx' | 'pptx' | 'png' | 'anki' | 'json' | 'zip') => {
     if (!activeProject) return
     window.open(`/api/projects/${activeProject.id}/export/${fmt}`, '_blank')
   }

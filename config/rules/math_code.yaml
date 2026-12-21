@@ -1,0 +1,21 @@
+category: math_code
+version: 1
+rules:
+  - id: M1
+    category: math_code
+    severity: error
+    scope: paragraph
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Math/LaTeX issue (parse, currency vs math, or symbol undefined before use): {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_m1_math_symbol_definitions"
+  - id: M2
+    category: math_code
+    severity: error
+    scope: code
+    check_type: deterministic
+    auto_fix: targeted-llm-repair
+    message_template: "Code/SQL issue (sandbox output mismatch, complexity mismatch, SQL dialect/table, or missing fence language): {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_m2_sql_dialect_validation"

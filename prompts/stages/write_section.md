@@ -32,4 +32,10 @@ PREVIOUS SECTION: {{previous_title}} (do not repeat its content)
 
 Start with the heading "## {{title}}". Use every importance-3 fact. Do not
 use any fact that is not listed. Tag each paragraph or bullet group with its
-fact ids. Stop when the section is complete.
+fact ids in prose only — NEVER place `{fN}` tags inside fenced code blocks
+(`` ```python ```` etc.). Keep every fenced Python block completely
+self-contained (include needed imports and minimal toy data; never leave
+undefined variables like C, w, X_train, or bare `return` outside `def`).
+Always terminate `while` loops on every branch (for example `else: break` in
+sift_up/sift_down). Keep each function and its sample call together in ONE
+runnable block. Stop when the section is complete.

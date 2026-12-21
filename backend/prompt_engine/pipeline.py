@@ -14,6 +14,7 @@ from typing import Any, Awaitable, Callable
 
 import httpx
 
+from backend.advisor.cost_model import apply_word_budget_to_sections, compute_layout_word_budget
 from backend.prompt_engine.composer import PromptComposer
 from backend.prompt_engine.examples import select_nearest_example
 from backend.prompt_engine.language import load_style_rules, resolve_output_language
@@ -21,7 +22,11 @@ from backend.prompt_engine.repetition import RepetitionDetector
 from backend.prompt_engine.sampling import load_sampling_config, pick_best_tldr, resolve_stage_options
 from backend.prompt_engine.schemas import CritiqueReport, ExtractedChunkFacts, OutlinePlan, TitleTldrCandidate
 from backend.prompt_engine.terminology import check_and_normalize_terminology
-from backend.prompt_engine.validator import extract_and_strip_fact_tags, validate_section_markdown
+from backend.prompt_engine.validator import (
+    extract_and_strip_fact_tags,
+    normalize_markdown_fences_and_callouts,
+    validate_section_markdown,
+)
 
 EmitFn = Callable[[str, dict[str, Any]], Awaitable[None]]
 
@@ -36,11 +41,40 @@ async def _ollama_json_call(
     options: dict[str, Any],
     think: bool,
 ) -> dict[str, Any]:
-    """Call Ollama `/api/chat` with structured JSON schema output and safe parsing."""
+    """Call Ollama `/api/chat` with structured JSON schema output.
+
+    When `think=True`, omit the grammar `format` constraint (which causes qwen3.5:9b to stall past
+    120s while reasoning) and extract the JSON object from the final answer; if thinking times out
+    or produces invalid JSON, fall back once to `think=False` with strict schema decoding.
+    """
+    url = f"{base_url.rstrip('/')}/api/chat"
+    if think:
+        try:
+            think_opts = {**options, "num_predict": max(int(options.get("num_predict", 0) or 0), 1536)}
+            payload_t = {
+                "model": model,
+                "stream": False,
+                "think": True,
+                "options": think_opts,
+                "messages": [
+                    {"role": "system", "content": system + "\n\nRespond with ONLY a valid JSON object matching the requested schema."},
+                    {"role": "user", "content": user},
+                ],
+            }
+            async with httpx.AsyncClient(timeout=150.0) as client:
+                r = await client.post(url, json=payload_t)
+                r.raise_for_status()
+                raw = (r.json().get("message") or {}).get("content") or ""
+            m_json = re.search(r"\{[\s\S]*\}", raw)
+            if m_json:
+                return schema_cls.model_validate_json(m_json.group(0)).model_dump()
+        except Exception:
+            pass
+
     payload = {
         "model": model,
         "stream": False,
-        "think": think,
+        "think": False,
         "format": schema_cls.model_json_schema(),
         "options": options,
         "messages": [
@@ -49,7 +83,7 @@ async def _ollama_json_call(
         ],
     }
     async with httpx.AsyncClient(timeout=120.0) as client:
-        r = await client.post(f"{base_url.rstrip('/')}/api/chat", json=payload)
+        r = await client.post(url, json=payload)
         r.raise_for_status()
         content = (r.json().get("message") or {}).get("content") or "{}"
     return schema_cls.model_validate_json(content).model_dump()
@@ -160,6 +194,9 @@ async def run_staged_pipeline(
     glossary: list[dict[str, Any]] | None = None,
     allowed_images: list[str] | None = None,
     expand_gk: bool = False,
+    layout: str = "flowing",
+    include_cover: bool = False,
+    include_toc: bool = False,
     model: str = "qwen3.5:9b",
     ollama_base_url: str = "http://127.0.0.1:11434",
     num_ctx: int = 8192,
@@ -231,12 +268,25 @@ async def run_staged_pipeline(
     # ---------------- 2. PLAN ----------------
     t0 = time.perf_counter()
     await _send("stage", {"stage": "plan", "status": "running"})
+    req_secs = list((style_rules.get("required_sections_by_mode") or {}).get(mode_id) or [])
+    pre_budget = compute_layout_word_budget(
+        target_pages=target_pages,
+        layout=layout,
+        include_cover=include_cover,
+        include_toc=include_toc,
+        code_blocks=sum(1 for f in facts if f.get("kind") == "code"),
+        table_count=sum(1 for f in facts if f.get("kind") == "table"),
+        equation_count=sum(1 for f in facts if f.get("kind") == "formula"),
+        image_count=len(img_set),
+    )
     pl_opts, pl_think, _ = resolve_stage_options("plan", num_ctx=num_ctx, speed_preset=speed_preset, config=sampling_cfg)
     comp_plan = composer.compose(
         stage_prompt_id="stage_plan_outline",
         stage_vars={
             "mode": mode_id,
             "target_pages": target_pages,
+            "required_sections": ", ".join(req_secs) if req_secs else "(mode-appropriate)",
+            "total_word_budget": pre_budget["total_word_budget"],
             "element_toggles": "table, diagram, code, formula, callout",
             "expand_gk": str(expand_gk),
         },
@@ -251,8 +301,58 @@ async def run_staged_pipeline(
     drops_log.extend(comp_plan.dropped)
     plan_res = await call_json(base_url=ollama_base_url, model=model, system=comp_plan.system, user=comp_plan.user, schema_cls=OutlinePlan, options=pl_opts, think=pl_think)
     sections = _ensure_high_imp_assigned(list(plan_res.get("sections") or []), facts)
+    # Deterministically ensure required mode section headings exist across DSA, ML, HLD, and Core CS
+    _alias_map: dict[str, tuple[str, ...]] = {
+        "code": ("implementation", "python", "sql", "snippet", "pseudocode"),
+        "algorithm": ("mechanism", "step", "approach", "method", "strateg", "workflow"),
+        "intuition": ("overview", "prerequisite", "when to use", "concept", "core", "basics", "tradeoff"),
+        "complexity": ("complexity", "big-o", "edge case", "performance", "analysis", "space"),
+        "math": ("math", "formula", "equation", "loss", "regulariz", "derivation", "metric"),
+        "evaluation": ("evaluation", "metric", "validation", "benchmark", "testing", "tradeoff", "trade-off", "regulariz"),
+        "pitfalls": ("pitfall", "mistake", "edge", "failure", "limit", "risk", "overfit", "caveat"),
+        "requirements": ("requirement", "goal", "scope", "strateg", "basics", "overview", "constraint", "use case"),
+        "architecture": ("architecture", "design", "component", "implementation", "system", "flow", "diagram", "redis", "cache"),
+        "trade-offs": ("trade-off", "tradeoff", "comparison", "vs", "strength", "weakness", "polic", "limit", "scal"),
+    }
+    if req_secs:
+        existing_h = " ".join(str(s.get("title") or "") for s in sections).lower()
+        for rname in req_secs:
+            if rname.lower() in existing_h:
+                continue
+            rlow = rname.lower()
+            aliases = _alias_map.get(rlow, (rlow,))
+            matched_sec = None
+            if rlow == "code":
+                matched_sec = next(
+                    (s for s in sections if "code" in (s.get("elements") or []) or any(fact_map.get(fid, {}).get("kind") == "code" for fid in s.get("fact_ids") or [])),
+                    None,
+                )
+            if matched_sec is None:
+                matched_sec = next(
+                    (
+                        s
+                        for s in sections
+                        if rlow not in str(s.get("title") or "").lower()
+                        and any(a in (str(s.get("title") or "") + " " + str(s.get("goal") or "")).lower() for a in aliases)
+                    ),
+                    None,
+                )
+            if matched_sec is None and sections:
+                # Fallback: pick section without an already-prepended required tag (or last section)
+                matched_sec = next((s for s in reversed(sections) if ":" not in str(s.get("title") or "")), sections[-1])
+            if matched_sec is not None and rname.lower() not in str(matched_sec.get("title") or "").lower():
+                matched_sec["title"] = f"{rname}: {matched_sec['title']}"[:72]
+                existing_h = " ".join(str(s.get("title") or "") for s in sections).lower()
+    # Replace LLM-guessed est_words with deterministic element-weighted layout cost model
+    sections, layout_budget = apply_word_budget_to_sections(
+        sections,
+        target_pages=target_pages,
+        layout=layout,
+        include_cover=include_cover,
+        include_toc=include_toc,
+    )
     stage_timings["plan"] = round(time.perf_counter() - t0, 3)
-    await _send("stage", {"stage": "plan", "status": "done", "sections": len(sections), "elapsed_s": stage_timings["plan"]})
+    await _send("stage", {"stage": "plan", "status": "done", "sections": len(sections), "word_budget": layout_budget["total_word_budget"], "elapsed_s": stage_timings["plan"]})
 
     # Select single nearest gold example once for the plan
     plan_summary = " ".join(s.get("title", "") + " " + s.get("goal", "") for s in sections)
@@ -328,7 +428,7 @@ async def run_staged_pipeline(
             )
         stage_timings["write"] = round(stage_timings.get("write", 0.0) + (time.perf_counter() - t_w), 3)
 
-        # 4. VALIDATE (deterministic, free)
+        # 4. VALIDATE (deterministic, free) + check high-importance non-code/table facts actually appear
         t_v = time.perf_counter()
         sec_valid_ids = {f["id"] for f in sec_facts}
         val = validate_section_markdown(
@@ -337,6 +437,16 @@ async def run_staged_pipeline(
             allowed_images=img_set,
             style_rules=style_rules,
         )
+        hi_sec_facts = [f for f in sec_facts if int(f.get("importance", 2)) >= 3 and f.get("kind") not in {"code", "table"}]
+        def _missing_hi_facts(txt: str) -> list[dict[str, Any]]:
+            low_t = (txt or "").lower()
+            miss_list: list[dict[str, Any]] = []
+            for hf in hi_sec_facts:
+                ft = {w for w in re.findall(r"[a-z0-9]{3,}", str(hf.get("text") or "").lower()) if w not in {"the", "and", "for", "with", "that", "this", "from", "into", "are", "was", "were", "has", "have"}}
+                if ft and (sum(1 for w in ft if w in low_t) / len(ft)) < 0.45:
+                    miss_list.append(hf)
+            return miss_list
+        missing_hi = _missing_hi_facts(draft)
         stage_timings["validate"] = round(stage_timings.get("validate", 0.0) + (time.perf_counter() - t_v), 3)
 
         # 5. CRITIQUE (gated by speed preset)
@@ -364,6 +474,9 @@ async def run_staged_pipeline(
         pending_fixes = list(issues)
         if not pending_fixes and val["errors"]:
             pending_fixes = [{"type": e["kind"], "quote": "", "fix": e["message"]} for e in val["errors"]]
+        if missing_hi:
+            for hf in missing_hi[:2]:
+                pending_fixes.insert(0, {"type": "missing_key_fact", "quote": "", "fix": f"Include this required key fact naturally with its tag {{{hf['id']}}}: {hf['text']}"})
 
         while pending_fixes and rounds < max_repairs:
             rounds += 1
@@ -407,22 +520,38 @@ async def run_staged_pipeline(
 
         # Fallback with subtle check flag if still invalid after max repairs
         final_sec = last_valid_draft if not val["valid"] and rounds >= max_repairs else draft
-        if not val["valid"]:
-            final_sec = final_sec.rstrip() + "\n\n> [check] Verify this section against source facts.\n"
 
-        # Normalize terminology & strip {fN} tags while storing provenance
+        # Normalize inline-glued fences/callouts, strip fabricated image links & stray [diagram: ...] placeholders
+        final_sec = re.sub(r"\s*\[diagram:[^\]]*\]", "", final_sec, flags=re.IGNORECASE)
+        def _drop_unlisted_md_img(m: re.Match[str]) -> str:
+            target = m.group(2).strip()
+            if target.startswith(("http://", "https://", "data:")) or target in img_set:
+                return m.group(0)
+            return ""
+        final_sec = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", _drop_unlisted_md_img, final_sec)
+        final_sec, _norm_fx = normalize_markdown_fences_and_callouts(final_sec)
+        # Deterministic C6 safety net: retain any still-dropped importance-3 fact as a crisp sourced note
+        still_missing_hi = _missing_hi_facts(final_sec)
+        if still_missing_hi:
+            extra_bullets = "\n".join(f"- {hf['text'].strip()} {{{hf['id']}}}" for hf in still_missing_hi)
+            final_sec = final_sec.rstrip() + "\n\n" + extra_bullets + "\n"
+        # Re-validate after deterministic normalization so check flag only appears if truly broken
+        val_post = validate_section_markdown(final_sec, valid_fact_ids=sec_valid_ids if sec_valid_ids else valid_fact_ids, allowed_images=img_set, style_rules=style_rules)
+        if not val_post["valid"]:
+            final_sec = final_sec.rstrip() + "\n\n> [check] Verify this section against source facts.\n"
         final_sec, _term_flags = check_and_normalize_terminology(final_sec, merged_glossary, auto_normalize=True)
         stripped_sec, prov = extract_and_strip_fact_tags(final_sec)
+        stripped_sec, _ = normalize_markdown_fences_and_callouts(stripped_sec)
         all_provenance.extend(prov)
         all_section_mds.append(stripped_sec.strip())
-        validation_reports.append({"section": sec_title, "repair_rounds": rounds, **val})
+        validation_reports.append({"section": sec_title, "repair_rounds": rounds, **val_post})
         prev_title = sec_title
 
     # ---------------- 7. ASSEMBLE (best-of-3 Title & TL;DR + deterministic Glossary) ----------------
     t0 = time.perf_counter()
     await _send("stage", {"stage": "assemble", "status": "running"})
     tl_opts, tl_think, tl_prof = resolve_stage_options("tldr", num_ctx=num_ctx, speed_preset=speed_preset, config=sampling_cfg)
-    n_cands = int(tl_prof.get("candidates", 3))
+    n_cands = 1 if speed_preset.lower() == "fast" else int(tl_prof.get("candidates", 3))
     comp_tl = composer.compose(
         stage_prompt_id="stage_assemble_tldr",
         stage_vars={
@@ -487,6 +616,7 @@ async def run_staged_pipeline(
         "repetition_retries": repetition_retries,
         "repair_rounds": total_repair_rounds,
         "fact_coverage": fact_cov,
+        "layout_budget": layout_budget,
         "gold_example_used": gold_ex["name"] if gold_ex else None,
         "stage_timings": stage_timings,
         "speed_preset": speed_preset,

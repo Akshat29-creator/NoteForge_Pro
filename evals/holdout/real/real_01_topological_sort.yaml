@@ -1,0 +1,34 @@
+id: real_01_topological_sort
+swapped_from: "Dijkstra's shortest path (overlapped golden case dsa_05_dijkstra.yaml)"
+category: holdout_real_dsa
+mode_id: cs_dsa
+target_pages: 3
+title: Topological Sort (Kahn's Algorithm and DFS)
+source_text: |
+  topological sort - linear ordering of vertices in a DAG (directed acyclic graph)
+  so for every edge u->v, u comes before v. only exists if graph has NO cycles.
+  2 ways: Kahn's algorithm (BFS) and DFS post-order.
+  Kahn's: compute indegree[] for every node. push all nodes w/ indegree==0 into
+  a queue. pop u, append u to order[], for each neighbor v: indegree[v]--, if
+  indegree[v]==0 push v. if len(order) < V at end -> graph has a cycle (no topo
+  order exists).
+  DFS way: track 3 states per node: 0=unvisited, 1=visiting (on recursion stack),
+  2=visited. hitting a state-1 neighbor means a back-edge = cycle. push node to
+  stack after exploring all neighbors (post-order), then reverse stack.
+  complexity both: O(V+E) time, O(V+E) space (adjacency list + queue/stack +
+  indegree). multiple valid orderings possible unless tie-break w/ min-heap for
+  lexicographically smallest order (O((V+E) log V)). uses: build systems, course
+  prerequisites, task scheduling. example edges: 5->2, 5->0, 4->0, 4->1, 2->3,
+  3->1 -> valid order: 4, 5, 2, 3, 1, 0 (or 4, 5, 0, 2, 3, 1).
+must_include:
+  - topological sort applies only to DAGs (directed acyclic graphs)
+  - Kahn's algorithm tracks indegree and queues nodes with indegree zero
+  - detecting a cycle in Kahn's when output length is less than V
+  - DFS uses 3-color/3-state tracking to detect back-edges (cycles)
+  - DFS post-order pushed then reversed produces the ordering
+  - O(V+E) time and O(V+E) space for both approaches
+  - min-heap tie-break yields lexicographically smallest ordering
+  - worked example edges yield a valid ordering with 4, 5 before 0, 1, 2, 3
+must_not_include:
+  - claiming topological sort works on graphs containing cycles
+  - claiming topological order is always unique

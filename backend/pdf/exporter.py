@@ -28,14 +28,17 @@ def render_html_to_pdf(
     pdfa_best_effort: bool = False,
     bookmarks: list[str] | None = None,
     author: str = "",
+    subject: str = "Study Notes",
+    keywords: str = "",
+    language: str = "en",
 ) -> dict[str, Any]:
     """Generate PDF via headless Chromium (--disable-gpu, 0 MB VRAM) and return exact pypdf page count."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_html = out_path.with_suffix(".render.html")
     tmp_html.write_text(html_content, encoding="utf-8")
 
-    # Adjust Chromium scale slightly per quality preset
-    scale = {"screen": 1.0, "print": 1.0, "small": 0.96}.get(quality, 1.0)
+    # Keep Chromium scale at 1.0 across all presets so L10 >=8pt font floor holds (small preset optimizes images instead)
+    scale = {"screen": 1.0, "print": 1.0, "small": 1.0}.get(quality, 1.0)
 
     try:
         with sync_playwright() as p:
@@ -70,12 +73,21 @@ def render_html_to_pdf(
     writer.clone_document_from_reader(reader)
     meta_dict = {
         "/Title": title,
+        "/Subject": subject or title,
         "/Creator": "NoteForge Pro by Akshat Awasthi (Local Offline Studio)",
         "/Producer": "Playwright Chromium (--disable-gpu) + pypdf",
     }
+    if keywords.strip():
+        meta_dict["/Keywords"] = keywords.strip()
     if author.strip():
         meta_dict["/Author"] = author.strip()
     writer.add_metadata(meta_dict)
+    try:
+        from pypdf.generic import NameObject, TextStringObject
+
+        writer._root_object[NameObject("/Lang")] = TextStringObject(language or "en")
+    except Exception:
+        pass
     # Add clickable PDF outline bookmarks (Cover + TOC sections matched to pages by text scan)
     if page_count > 0:
         writer.add_outline_item(title=title, page_number=0)
@@ -158,3 +170,51 @@ def render_pdf_preview_pngs(pdf_path: Path, out_dir: Path, max_pages: int = 4) -
     finally:
         doc.close()
     return outputs
+
+
+def export_pdf_with_accurate_toc(
+    build_kwargs: dict[str, Any],
+    out_path: Path,
+    *,
+    subject: str = "Study Notes",
+    keywords: str = "",
+    language: str = "en",
+    quality: str = "screen",
+) -> dict[str, Any]:
+    """Two-pass PDF export ensuring TOC displays exact real rendered PDF page numbers (Rule L6)."""
+    from backend.pdf.lint import extract_toc_page_numbers
+    from backend.render.pdf_html import build_pdf_html
+
+    built1 = build_pdf_html(**build_kwargs)
+    res1 = render_html_to_pdf(
+        built1["html"],
+        out_path,
+        title=built1["title"],
+        author=str(build_kwargs.get("author") or ""),
+        subject=subject,
+        keywords=keywords,
+        language=language,
+        quality=quality,
+        page_size=str(build_kwargs.get("page_size") or "A4"),
+        bookmarks=built1["toc_titles"],
+        include_cover=bool(build_kwargs.get("include_cover", True)),
+    )
+    toc_titles = built1.get("toc_titles") or []
+    if not toc_titles or not build_kwargs.get("include_toc", True):
+        return {**res1, "built": built1, "toc_page_numbers": {}}
+    pages_map = extract_toc_page_numbers(out_path, toc_titles)
+    built2 = build_pdf_html(**{**build_kwargs, "toc_page_numbers": pages_map})
+    res2 = render_html_to_pdf(
+        built2["html"],
+        out_path,
+        title=built2["title"],
+        author=str(build_kwargs.get("author") or ""),
+        subject=subject,
+        keywords=keywords,
+        language=language,
+        quality=quality,
+        page_size=str(build_kwargs.get("page_size") or "A4"),
+        bookmarks=built2["toc_titles"],
+        include_cover=bool(build_kwargs.get("include_cover", True)),
+    )
+    return {**res2, "built": built2, "toc_page_numbers": pages_map}

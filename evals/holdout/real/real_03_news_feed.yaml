@@ -1,0 +1,32 @@
+id: real_03_news_feed
+category: holdout_real_hld
+mode_id: cs_hld
+target_pages: 4
+title: News feed design (fan-out on write vs read)
+source_text: |
+  design news feed (like timeline). req: post, follow, see feed of people u
+  follow, latency <200ms read. 2 approaches. fan-out on write (push): when
+  user posts, write post id into each follower's feed list (redis list/sorted
+  set). reads are fast = 1 lookup. downside: write amplification, celebrity w/
+  10M followers = 10M writes. fan-out on read (pull): at read time fetch
+  recent posts of everyone u follow and merge. cheap writes, slow reads, heavy
+  if follow 1000 ppl. real systems use hybrid: push for normal users, pull for
+  celebrities, merge at read time. store post content once in posts table/DB
+  (sharded by post id or user id), feed stores only post ids. cache feed top
+  ~800 ids per user, rest from DB. pagination w/ cursor (last post id /
+  timestamp) not offset so new posts dont shift pages. use async workers +
+  message queue (Kafka) for fan-out so posting API stays fast. inactive users
+  - skip precomputing feed, build on login. numbers: say 300M DAU, 2
+  posts/day => ~7k posts/s avg.
+must_include:
+  - fan-out on write pushes post ids into followers' feed lists
+  - fan-out on read pulls and merges at read time
+  - trade-off: write amplification vs read latency
+  - celebrity problem and the hybrid approach
+  - feeds store post ids; post content is stored once
+  - cursor-based pagination instead of offset
+  - async fan-out through a queue/workers
+  - capacity estimate of roughly 7k posts per second from 300M DAU x 2 posts
+  - skip precomputing feeds for inactive users
+must_not_include:
+  - invented traffic numbers beyond the ones in the source

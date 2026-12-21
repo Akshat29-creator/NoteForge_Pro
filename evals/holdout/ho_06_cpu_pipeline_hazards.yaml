@@ -1,0 +1,24 @@
+id: ho_06_cpu_pipeline_hazards
+category: holdout_core_cs
+mode_id: cs_core
+target_pages: 2
+title: CPU Pipeline Hazards & Forwarding
+source_text: |
+  A classic 5-stage RISC pipeline overlaps IF (fetch), ID (decode), EX (execute), MEM (memory),
+  and WB (write-back) to approach CPI = 1. Three hazard classes break ideal throughput:
+  structural hazards (two instructions contend for one hardware unit, e.g. unified instruction/data
+  memory), data hazards (RAW read-after-write dependency resolved via EX/MEM forwarding or a 1-cycle
+  load-use stall bubble), and control hazards (branch target unknown until EX/ID, mitigated by
+  static/dynamic branch prediction and flushing mispredicted stages). Harvard L1 caches separate
+  I-cache and D-cache to eliminate structural memory hazards.
+expected_sections:
+  - Intuition
+  - Architecture
+  - Trade-offs
+expected_terms:
+  - RAW
+  - forwarding
+  - branch prediction
+expect_code: false
+expect_mermaid: true
+expect_katex: false

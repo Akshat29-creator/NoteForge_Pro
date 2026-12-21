@@ -20,6 +20,9 @@ from backend.admin.pg_console_routes import router as pg_admin_console_router
 from backend.api.health_routes import router as health_router
 from backend.api.pg_slice_routes import router as pg_slice_router
 from backend.api.pg_studio_routes import router as pg_studio_router
+from backend.api.rules_routes import admin_router as rules_admin_router
+from backend.api.rules_routes import user_router as rules_user_router
+from backend.api.study_routes import router as study_router
 from backend.auth.middleware import SecurityHeadersMiddleware
 from backend.auth.pg_auth_routes import router as pg_user_auth_router
 from backend.config import ROOT_DIR, ensure_dirs
@@ -79,6 +82,7 @@ app.add_api_route("/metrics", prometheus_metrics, methods=["GET"])
 pg_admin_bundle = APIRouter()
 pg_admin_bundle.include_router(pg_admin_auth_router)
 pg_admin_bundle.include_router(pg_admin_console_router)
+pg_admin_bundle.include_router(rules_admin_router)
 app.include_router(pg_admin_bundle, prefix="/admin/api")
 app.include_router(pg_admin_bundle, prefix="/api/admin")
 
@@ -86,6 +90,8 @@ app.include_router(pg_admin_bundle, prefix="/api/admin")
 app.include_router(pg_user_auth_router)
 app.include_router(pg_slice_router)
 app.include_router(pg_studio_router)
+app.include_router(rules_user_router)
+app.include_router(study_router)
 
 # Serve local offline vendor assets (KaTeX, Mermaid, Chart.js, ALL OFL fonts) — zero CDNs!
 VENDOR_MOUNTS = {

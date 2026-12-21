@@ -1,0 +1,19 @@
+id: real_04_mutex_vs_semaphore
+category: holdout_real_core_cs
+mode_id: cs_core
+target_pages: 2
+title: Mutex vs Semaphore
+source_text: "Mutex vs Semaphore"
+clarify_note: "Short prompt only; recommended interactive clarify option is 'Concept notes'. Eval runner executes headlessly without UI clarify click."
+expand_gk: true
+must_include:
+  - a mutex has an owner: only the thread that locked it should unlock it
+  - a semaphore is a signaling counter with no owner
+  - binary semaphore versus mutex: similar values, different ownership semantics
+  - counting semaphore limits access to N identical resources
+  - wait/signal (P/V) operations
+  - priority inversion and priority inheritance with mutexes
+  - deadlock risk and lock ordering
+  - a typical use: producer-consumer with semaphores
+must_not_include:
+  - claiming mutex and semaphore are identical
