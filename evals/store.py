@@ -121,11 +121,16 @@ def render_comparison_markdown(db_path: Path = DEFAULT_EVAL_DB, limit: int = 12)
         return "\n".join(lines) + "\n"
 
     lines.extend([
-        "| Run ID | Prompt | Model | Preset | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 | Avg Latency | tok/s |",
-        "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Run ID | Prompt | Model | Preset | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 | Rules/p | C3 OK | Comp | Quiz OK | Avg Latency | tok/s |",
+        "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ])
     for r in runs:
         s = r["summary"]
+
+        def _fmt(key: str) -> str:
+            v = s.get(key)
+            return f"{float(v):.2f}" if v is not None else "—"
+
         lines.append(
             f"| `{r['run_id']}` | `{r['prompt_version']}` | `{r['model']}` | `{r['speed_preset']}` "
             f"| {r['case_count']} "
@@ -135,6 +140,10 @@ def render_comparison_markdown(db_path: Path = DEFAULT_EVAL_DB, limit: int = 12)
             f"| {s.get('page_target_accuracy', 0.0):.2f} "
             f"| {s.get('groundedness', 0.0):.2f} "
             f"| {s.get('retrieval_hit_at_3', 0.0):.2f} "
+            f"| {_fmt('rule_violations_per_page')} "
+            f"| {_fmt('numeric_consistency')} "
+            f"| {_fmt('compression_ratio')} "
+            f"| {_fmt('quiz_validity')} "
             f"| {s.get('latency_total_s', 0.0):.2f}s "
             f"| {s.get('tokens_per_sec', 0.0):.1f} |"
         )

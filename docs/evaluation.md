@@ -1,22 +1,53 @@
-# Evaluation Suite
+# Evaluation Suite & Release Governance
 
-NoteForge Pro evaluates output quality across **24 golden cases** (`evals/golden/`) spanning DSA, AI/ML, system design, CS theory, noisy OCR text, and Hinglish.
+NoteForge Pro evaluates output quality across **40 golden cases** (`evals/golden/`) spanning DSA, AI/ML, system design, OS/DBMS/networks, math for ML, SQL, messy OCR text, tiny 3-word prompts, Hinglish, long 30-page sources, table-heavy, and code-heavy inputs.
 
-## Running Evals
+Defects audited across 22 previously generated PDFs are cataloged in [`evals/failures.yaml`](../evals/failures.yaml) (`37` defects: `32` automatable by deterministic rules/tests, `5` requiring human review or vision inspection).
+
+## Running Evals & Blind Rating Sheets
 ```bash
-make eval       # deterministic mock suite (offline, fast)
-make eval-live  # live local Ollama run (6-case subset)
+make eval       # deterministic 40-case mock suite (offline, fast)
+make eval-live  # live local Ollama run
+
+# Generate a 12-pair blind randomized A/B rating sheet (CSV + offline HTML)
+python scripts/make_rating_sheet.py --out-dir evals/rating_sheets/phase6 --count 12 --seed 42
+
+# Unblind submitted reviewer ratings back into Markdown
+python scripts/make_rating_sheet.py --ingest rated.csv --key evals/rating_sheets/phase6/rating_key.json --out evals/rating_sheets/phase6/summary.md
 ```
 
-## Latest Measured Results
+## Metrics Tracked
+`evals/metrics.py` and `evals/run.py` track:
+- **Hard deterministic metrics:** `format_valid`, `required_section_coverage`, `mermaid_render_rate` (`diagram_render_success`), `katex_valid`, `code_verify_pass_rate`, `fact_coverage`, `groundedness`, `faithfulness`, `numeric_consistency` (`C3`), `redundancy`, `filler_per_100w`, `terminology_consistency`, `compression_ratio`, `rule_violations_per_page`, `layout_lint_score` (when PDF/HTML is provided), `image_acceptance_rate` (when a figures ledger is provided), and `quiz_validity`.
+- **Resource & timing metrics:** `latency_total_s`, `stage_timings` (per-stage latency), `tokens_per_sec`, and `peak_vram_mib`.
+- **Weak-evidence LLM judge:** `pairwise_judge_swapped()` in `evals/harness.py` runs both AB and BA orders with the local `qwen3.5:9b` model to detect position bias. Its output is explicitly marked weak evidence and never overrides deterministic hard metrics.
 
-### Mock Suite (`evals/results/eval_report.md`)
-| Run ID | Prompt | Model | Preset | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 | tok/s |
-| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `mock_20261220_122114` | `v2.0.0` | `qwen3.5:9b (mock)` | `balanced` | 24 | 1.00 | 1.00 | 1.00 | 0.58 | 0.69 | 0.96 | 19150.0 |
+## 40-Case Golden Progression (`evals/results/phase6_after.md`)
+| Run ID | Prompt | Model | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 | Rules/p | C3 OK | Comp | Quiz OK |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `mock_20261221_041149` | `v2.6.0-p6-evals` | `qwen3.5:9b (mock)` | 40 | 1.00 | 1.00 | 1.00 | 0.52 | 0.70 | 1.00 | 2.73 | 1.00 | 3.94 | 1.00 |
+| `mock_20261221_035112` | `v2.2.0-p2-summarizer` | `qwen3.5:9b (mock)` | 40 | 1.00 | 1.00 | 1.00 | 0.52 | 0.70 | 1.00 | — | — | — | — |
+| `mock_20261221_034731` | `v2.1.0-p1-rules` | `qwen3.5:9b (mock)` | 40 | 1.00 | 1.00 | 1.00 | 0.52 | 0.70 | 0.85 | — | — | — | — |
+| `mock_20261221_034218` | `v2.0.0-p0-baseline` | `qwen3.5:9b (mock)` | 40 | 1.00 | 1.00 | 0.95 | 0.52 | 0.70 | 0.85 | — | — | — | — |
+| `mock_20261220_122114` | `v2.0.0` | `qwen3.5:9b (mock)` | 24 | 1.00 | 1.00 | 1.00 | 0.58 | 0.69 | 0.96 | — | — | — | — |
 
-### Live A/B Run (`evals/results/ab_20261220_115657.json`, `qwen3.5:9b`, `dsa_binary_search`)
-| Metric | Single-Shot Baseline | Staged Pipeline | Delta |
+Key measured deltas across the 40-case mock suite:
+- **Code Verify:** `0.95` → **`1.00`** (fixed multi-line `# Expected Output:` parsing in `backend/verify/sandbox.py`).
+- **Retrieval Hit@3:** `0.85` → **`1.00`** (structure-aware atomic chunking + lightweight stemming in `backend/retrieval/rrf.py`).
+- **New diagnostic visibility (`Rules/p: 2.73`, `Comp: 3.94`):** exposes where `mock_generate_for_case` omits TL;DR bounds/fact tags and repeats source snippets across expected sections.
+
+## Live Speed-Preset Measurements (`benchmarks/measured_results.json`)
+Measured on `RTX 5060 Laptop GPU (8151 MiB VRAM), 31.3 GB RAM, Windows`, `qwen3.5:9b`, `dsa_binary_search`:
+
+| Preset | Stages Enabled (`config/sampling.yaml`) | Total Latency | Peak VRAM | Repair Rounds |
+| --- | --- | ---: | ---: | ---: |
+| `single_shot_baseline` | Single-shot prompt | `21.67 s` | `6,768 MiB` | `0` |
+| `staged_fast` | `extract`, `plan`, `write`, `validate`, `assemble` (`critique: none`) | `64.51 s` | `6,804 MiB` | `0` |
+| `staged_balanced` | Adds `critique (on_warning)` + up to `2` `repair` rounds | `66.84 s` | `6,804 MiB` | `1` |
+| `staged_thorough` | Adds `critique (always)` + `think_plan_critique: true` | _not yet measured live_ | _not yet measured live_ | — |
+
+### Live A/B Run (`evals/results/ab_20261220_115657.json`, `dsa_binary_search`)
+| Metric | Single-Shot Baseline | Staged Pipeline (`balanced`) | Delta |
 | --- | ---: | ---: | ---: |
 | `format_valid` | 1.0 | 1.0 | 0.0 |
 | `required_section_coverage` | 0.75 | 0.75 | 0.0 |
@@ -29,8 +60,17 @@ make eval-live  # live local Ollama run (6-case subset)
 | `filler_per_100w` | 0.0 | 0.195 | +0.195 |
 | `latency_total_s` | 28.658 | 66.836 | +38.178 |
 
-**Publish gate:** `FAIL` on that single-case run due to `groundedness -0.023` and `filler_per_100w +0.195`. Staged generation eliminated redundancy (`0.048 → 0.0`) at the cost of higher latency. The pairwise 9B LLM judge is flagged as weak evidence; hard deterministic checks take precedence.
+**Publish gate on that 1-case run:** `FAIL` (`groundedness -0.023`, `filler_per_100w +0.195`).
+
+## Release Gate Policy
+Before promoting a prompt, sampling, rule, or renderer change to `main`:
+1. **Hard-metric gate (`check_publish_gate()`):** zero regression across `format_valid`, `required_section_coverage`, `mermaid_render_rate`, `katex_valid`, `code_verify_pass_rate`, `fact_coverage`, `groundedness`, `terminology_consistency`, `redundancy`, `filler_per_100w` (plus optional `faithfulness`, `numeric_consistency`, `layout_lint_score`, `quiz_validity`, and `rule_violations_per_page` when present in both baseline and candidate).
+2. **Rules & lint check:** zero `error`-severity rule findings (export blocked by `C3`, `L10`, etc.) on target fixtures.
+3. **Visual regression approval:** review rendered theme/profile contact sheets and confirm `L10` (`>= 8.0 pt` minimum font) and grayscale contrast pass.
+4. **Human review (optional supplement):** generate and ingest a 12-pair blind sheet (`scripts/make_rating_sheet.py`) whenever tuning summarization or writing prompts.
+5. **CI green:** `backend-lint-type-test`, `frontend-build-audit`, and `docker-security-and-sbom` all pass on GitHub Actions.
 
 ## Known Weak Spots
-- Page-count accuracy on mock runs (`0.58`) reflects synthetic word lengths without real LLM pacing.
-- Live A/B sample currently covers 1 case (`dsa_binary_search`); expand live runs across all 24 cases before tuning thresholds.
+- `mock` `page_target_accuracy` (`0.52`) and `compression_ratio` (`3.94`) reflect synthetic word pacing in `mock_generate_for_case`, not real LLM length control.
+- Live Ollama A/B coverage is still `1` case (`dsa_binary_search`), and `thorough` preset live latency has not been measured yet.
+- 9B local LLM judge output is weak evidence and should not substitute for deterministic checks or blind human ratings.

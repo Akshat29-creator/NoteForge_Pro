@@ -28,6 +28,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.prompt_engine.validator import validate_section_markdown  # noqa: E402
+from backend.rules.engine import run_rules_engine  # noqa: E402
+from backend.study.study_pack import generate_study_pack  # noqa: E402
+from backend.summarizer.facts import cluster_and_dedupe_facts, extract_facts_from_segments  # noqa: E402
+from backend.summarizer.faithfulness import check_faithfulness_and_coverage  # noqa: E402
+from backend.summarizer.segmenter import segment_source_structured  # noqa: E402
 from backend.verify.sandbox import verify_python_snippets_in_markdown  # noqa: E402
 from evals.store import DEFAULT_EVAL_DB, render_comparison_markdown, save_eval_run  # noqa: E402
 
@@ -168,6 +173,31 @@ def score_case(
     grounded = deterministic_groundedness(markdown, case["source_text"])
     hit3 = retrieval_hit_at_3 if retrieval_hit_at_3 is not None else 1.0
 
+    # Phase 6 extended deterministic metrics (rules/page, C3 numeric consistency, compression, faithfulness, quiz validity)
+    segs = segment_source_structured(case["source_text"], source_id=case["id"], source_name=case["title"])
+    facts = cluster_and_dedupe_facts(extract_facts_from_segments(segs))
+    fc = check_faithfulness_and_coverage(markdown, facts, case["source_text"])
+    rule_rep = run_rules_engine(
+        markdown,
+        stage="validate",
+        source_text=case["source_text"],
+        facts=facts,
+        mode_id=case.get("mode_id"),
+        run_code_sandbox=False,
+        auto_fix=False,
+    )
+    numeric_consistency = 0.0 if any(f.rule_id == "C3" and f.severity == "error" for f in rule_rep.findings) else 1.0
+    rules_per_page = round((rule_rep.error_count + rule_rep.warn_count) / max(1, est_pages), 3)
+
+    pack = generate_study_pack(title=case["title"], facts=facts, verify_code_in_sandbox=False)
+    valid_ids = {str(f["id"]) for f in facts if f.get("id")}
+    q_items = pack.get("quiz") or []
+    quiz_validity = (
+        round(sum(1 for q in q_items if q.get("fact_id") in valid_ids and q.get("prompt") and q.get("answer")) / len(q_items), 3)
+        if q_items
+        else 1.0
+    )
+
     passed = bool(val["valid"] and sec_cov >= 0.7 and term_cov >= 0.6 and mermaid_rate >= 1.0 and code_rate >= 1.0)
     return {
         "case_id": case["id"],
@@ -178,10 +208,18 @@ def score_case(
             "section_coverage": sec_cov,
             "term_coverage": term_cov,
             "mermaid_render_rate": mermaid_rate,
+            "diagram_render_success": mermaid_rate,
             "katex_valid": 1.0 if val["katex_valid"] else 0.0,
             "code_verify_pass_rate": code_rate,
             "page_target_accuracy": page_acc,
             "groundedness": grounded,
+            "faithfulness": fc["faithfulness"],
+            "fact_coverage": fc["coverage"],
+            "numeric_consistency": numeric_consistency,
+            "redundancy": fc["redundancy"],
+            "compression_ratio": fc["compression_ratio"],
+            "rule_violations_per_page": rules_per_page,
+            "quiz_validity": quiz_validity,
             "retrieval_hit_at_3": round(hit3, 3),
             "latency_total_s": latency_s,
             "tokens_per_sec": tokens_per_sec,

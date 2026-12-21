@@ -350,13 +350,15 @@ Measured on `RTX 5060 Laptop GPU (8151 MiB VRAM), 31.3 GB RAM, Windows`:
 
 ## Quality and evaluation
 
-Latest mock run across `24`<!-- src: evals/results/eval_report.md --> golden cases (DSA, AI/ML, system design, CS theory, noisy OCR, Hinglish):
+Latest mock run across `40`<!-- src: evals/results/phase6_after.md --> golden cases (DSA, AI/ML, system design, OS/DBMS/networks, math for ML, SQL, messy OCR, tiny prompts, Hinglish, long 30-page sources, table-heavy, code-heavy):
 
-| Run ID | Prompt | Model | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `mock_20261220_122114` | `v2.0.0` | `qwen3.5:9b (mock)` | 24<!-- src: evals/results/eval_report.md --> | 1.00<!-- src: evals/results/eval_report.md --> | 1.00<!-- src: evals/results/eval_report.md --> | 1.00<!-- src: evals/results/eval_report.md --> | 0.58<!-- src: evals/results/eval_report.md --> | 0.69<!-- src: evals/results/eval_report.md --> | 0.96<!-- src: evals/results/eval_report.md --> |
+| Run ID | Prompt | Model | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 | Rules/p | C3 OK | Quiz OK |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `mock_20261221_041149` | `v2.6.0-p6-evals` | `qwen3.5:9b (mock)` | 40<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 0.52<!-- src: evals/results/phase6_after.md --> | 0.70<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 2.73<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> | 1.00<!-- src: evals/results/phase6_after.md --> |
 
-Live 1-case A/B (`dsa_binary_search`, `qwen3.5:9b`): `redundancy` dropped `0.048`<!-- src: evals/results/ab_20261220_115657.json --> → `0.0`<!-- src: evals/results/ab_20261220_115657.json -->, while `groundedness` moved `0.833`<!-- src: evals/results/ab_20261220_115657.json --> → `0.81`<!-- src: evals/results/ab_20261220_115657.json --> (`publish gate: FAIL` on that single case). Full methodology & weak spots: [`docs/evaluation.md`](docs/evaluation.md).
+Live 1-case A/B (`dsa_binary_search`, `qwen3.5:9b`): `redundancy` dropped `0.048`<!-- src: evals/results/ab_20261220_115657.json --> → `0.0`<!-- src: evals/results/ab_20261220_115657.json -->, while `groundedness` moved `0.833`<!-- src: evals/results/ab_20261220_115657.json --> → `0.81`<!-- src: evals/results/ab_20261220_115657.json --> (`publish gate: FAIL` on that single case). Full methodology, blind rating sheets (`scripts/make_rating_sheet.py`), and release gates: [`docs/evaluation.md`](docs/evaluation.md).
+
+Quality & study subsystem docs: [`docs/rules.md`](docs/rules.md) &middot; [`docs/summarization.md`](docs/summarization.md) &middot; [`docs/typography.md`](docs/typography.md) &middot; [`docs/images.md`](docs/images.md) &middot; [`docs/study_features.md`](docs/study_features.md).
 
 ---
 
@@ -402,7 +404,7 @@ NoteForge_Pro/
 ├── prompts/       # Versioned Markdown prompts (_core, stages, cs, examples)
 ├── config/        # Tunable YAML configs (length, design_rules, image_policy, sampling, site)
 ├── themes/        # Base PDF stylesheet tokens
-├── evals/         # 24 golden eval cases and comparison runner
+├── evals/         # 40 golden eval cases, failure catalog, and comparison runner
 ├── benchmarks/    # Measured hardware, PDF render, LLM latency, and Docker idle snapshots
 ├── docker/        # Caddyfile, postgres role init, backup script, observability stack
 ├── scripts/       # init_env, reset_all, make_diagrams, make_readme_assets, check_readme
@@ -432,7 +434,7 @@ Latest verified post-cleanup run: **`1` integration test passed** and **`106` un
 - [x] Keep-admin `reset_all.py` with mandatory `pg_dump` + MinIO manifest backups
 - [x] Isolated `test-runner` Compose profile with live-DB abort guard
 - [x] GitHub Actions CI green on `main` (Ruff, Mypy, offline unit tests + Chromium, mock evals, frontend builds, Hadolint, Gitleaks, Trivy, SBOM)
-- [ ] Expand live Ollama A/B evaluations from 1 case to all 24 golden cases
+- [ ] Expand live Ollama A/B evaluations from 1 case to all 40 golden cases and measure `thorough` preset live latency
 - [ ] Capture Admin Console `Admins`, `Logs`, `Models`, and `Queue` demo screenshots after fixing route nav selectors
 - [ ] Optional `faster-whisper` local lecture transcription integration (currently disabled stub)
 
