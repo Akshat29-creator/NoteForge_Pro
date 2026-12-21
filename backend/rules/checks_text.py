@@ -29,7 +29,29 @@ _COMMON_ABBRS = frozenset({
     "INSERT", "UPDATE", "PRIMARY", "KEY", "TEXT", "INT", "BIGINT", "VARCHAR", "DATE", "TIME",
     "NOTE", "TIP", "WARN", "ERROR", "INFO", "TLDR", "FIFO", "LIFO", "ACID", "BASE", "CAP",
     "OOP", "SOLID", "DSA", "HLD", "LLD", "DBMS", "OS", "ML", "AI", "DL", "NLP", "LLM", "RAG",
+    # Standard CS / ML / HLD / OS / Networking acronyms (reduces Y1 false positives)
+    "LRU", "LFU", "TTL", "BFS", "DFS", "BST", "AVL", "DAG", "LCA", "LIS", "LCS", "KNN", "SVM",
+    "PCA", "CNN", "RNN", "LSTM", "GRU", "SGD", "MSE", "MAE", "RMSE", "AUC", "ROC", "MLP", "GPT",
+    "BERT", "CDN", "DNS", "JWT", "RBAC", "ORM", "SSE", "WAL", "MVCC", "LSM", "SST", "BGP", "NAT",
+    "ARP", "TLS", "SSL", "RSA", "AES", "SHA", "UUID", "CRUD", "REST", "GRPC", "OLTP", "OLAP",
+    "ETL", "DDL", "DML", "CTE", "IPC", "TLB", "MMU", "DMA", "IRQ", "PCB", "TCB", "RAID", "POSIX",
+    "UTF", "ASCII", "IEEE", "VRAM", "SIMD", "RISC", "CISC", "CUDA", "SMTP", "IMAP", "SNMP", "LDAP",
+    "OIDC", "CORS", "CSRF", "XSS", "SSRF", "IDOR", "OWASP", "AWS", "GCP", "SLA", "SLO", "SLI",
+    "MTBF", "MTTR", "QPS", "RPS", "TPS", "WPS", "IOPS", "PACELC", "AMQP", "MQTT", "HMAC", "PBKDF",
+    "BCNF", "NF", "DFS", "BFS", "SCC", "MST", "NP", "RDB", "AOF", "WAL", "SDK", "DNS", "TCP",
 })
+_HTTP_STATUS_CODES = frozenset({"200", "201", "202", "204", "301", "302", "304", "400", "401", "403", "404", "409", "422", "429", "500", "502", "503", "504"})
+_GENERIC_TITLE_WORDS = frozenset({
+    "intuition", "overview", "functional", "introduction", "summary", "details", "analysis",
+    "guide", "notes", "basics", "design", "comparison", "implementation", "concepts", "system",
+    "structure", "algorithm", "algorithms", "tradeoffs", "requirements", "architecture", "pitfalls",
+})
+_S2_SKIP_HEADINGS = (
+    "quick revision", "contents", "glossary", "references", "code", "implementation",
+    "complexity", "when to use", "algorithm", "api design", "schema", "edge cases",
+    "pitfalls", "interview", "trade-offs", "comparison", "architecture", "dry run",
+    "key hyperparameters", "strengths", "evaluation",
+)
 _QR_BOILERPLATE_RE = re.compile(r"review\s+core\s+definition,\s*metric,\s*and\s+trade-off", re.IGNORECASE)
 _META_RAW_MD_RE = re.compile(r"(?:^|\n)\s*(?::::\s*[a-z-]+|\*\*[^*\n]{2,32}\*\*)", re.IGNORECASE)
 _RAW_PIPE_NO_GAP_RE = re.compile(r"[^\n|]\n\|[^\n]+\|\n\|[\s|:-]+\|")
@@ -149,12 +171,15 @@ def run_text_rules(
             miss = val["claim_groups"] - val["tagged_claim_groups"]
             findings.append(_mk(catalog, "C1", f"{miss}/{val['claim_groups']} claim group(s) untagged"))
 
-    # --- C2: ungrounded numbers (skip labeled assumptions & source/facts text) ---
+    # --- C2: ungrounded numbers (skip labeled assumptions, HTTP status codes, and synthetic SQL/table example rows) ---
     if (source_text or facts):
         allowed_src = (source_text or "") + " " + " ".join(str(f.get("text", "")) for f in (facts or []))
         allowed_nums = {re.sub(r"[,\s].*$", "", n) for n in _NUM_RE.findall(allowed_src)}
-        # Exclude trivial small indices/section numbers (0..12) and step labels
+        # Exclude trivial small indices/section numbers (0..12), step labels, and table/example rows in SQL/code-like notes
         assumption_free = re.sub(r":::\s*(?:remember|ai-added)[\s\S]*?:::", "", no_code, flags=re.IGNORECASE)
+        if mode_id == "cs_sql":
+            # In SQL teaching guides, Markdown result tables hold synthetic toy rows (e.g. EMP 101 / salary 50000)
+            assumption_free = "\n".join(ln for ln in assumption_free.splitlines() if not ln.strip().startswith("|"))
         ungrounded: list[str] = []
         for m in _NUM_RE.finditer(assumption_free):
             raw = m.group(0).strip()
@@ -163,10 +188,9 @@ def run_text_rules(
                 num_val = float(norm)
             except ValueError:
                 continue
-            if num_val <= 12 or norm in {"100", "2026", "2025", "2024"}:
+            if num_val <= 12 or norm in {"100", "2026", "2025", "2024"} or norm in _HTTP_STATUS_CODES:
                 continue
             if norm not in allowed_nums and raw not in allowed_src:
-                # Allow numbers expressed with 'k'/'m' or comma-stripped
                 if raw not in ungrounded:
                     ungrounded.append(raw)
         if ungrounded:
@@ -229,8 +253,9 @@ def run_text_rules(
             cov = (len(hi) - len(missed)) / len(hi)
             if cov < 0.95:
                 findings.append(_mk(catalog, "C6", f"high-importance coverage {cov*100:.0f}% (<95%), missing: {', '.join(missed[:5])}"))
-    for heading, lvl, body in sections:
-        if lvl >= 2 and not body.strip():
+    for s_idx, (heading, lvl, body) in enumerate(sections):
+        has_child_heading = s_idx + 1 < len(sections) and sections[s_idx + 1][1] > lvl
+        if lvl >= 2 and not body.strip() and not has_child_heading:
             findings.append(_mk(catalog, "C6", f"empty section '{heading}'", location=heading))
     if planned_sections:
         headings_low = " ".join(h.lower() for h, _, _ in sections)
@@ -264,29 +289,31 @@ def run_text_rules(
         tmax = int(mode_cfg.get("tldr_words_max", 70))
         if tw < tmin or tw > tmax:
             findings.append(_mk(catalog, "S1", f"TL;DR has {tw} words (target {tmin}-{tmax})", excerpt=tldr))
-        # Main term from H1 title
+        # Main term from H1 title (skip generic structural words like 'Intuition', 'Functional')
         h1_m = re.search(r"^#\s+(.+)$", text, flags=re.MULTILINE)
         if h1_m:
-            main_terms = [t.lower() for t in re.findall(r"[a-zA-Z0-9]{4,}", h1_m.group(1))]
+            all_terms = [t.lower() for t in re.findall(r"[a-zA-Z0-9]{4,}", h1_m.group(1))]
+            main_terms = [t for t in all_terms if t not in _GENERIC_TITLE_WORDS] or all_terms
             if main_terms and not any(mt in tldr.lower() for mt in main_terms):
                 findings.append(_mk(catalog, "S1", f"TL;DR omits main title term(s): {', '.join(main_terms[:3])}", excerpt=tldr))
 
-    # --- S2: each H2 section opens with a one-sentence takeaway ---
+    # --- S2: each prose-led H2 section opens with a one-sentence takeaway (skip code/list/table-led headings) ---
     for heading, lvl, body in sections:
-        if lvl != 2 or not body.strip() or heading.lower() in {"quick revision", "contents", "glossary", "references"}:
+        h_low = heading.lower()
+        if lvl != 2 or not body.strip() or any(sk in h_low for sk in _S2_SKIP_HEADINGS):
             continue
         first_line = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
         if first_line.startswith(("```", "|", ":::", "-", "*", "1.", "$$", "![")):
             findings.append(_mk(catalog, "S2", f"section '{heading}' starts with block instead of one-sentence takeaway", location=heading))
 
-    # --- S3: compression ratio within config/summary.yaml bounds ---
+    # --- S3: compression ratio within config/summary.yaml bounds (only apply upper bound on substantial sources >= 300 words) ---
     if source_text and len(source_text.split()) >= 40:
         src_w = len(source_text.split())
         out_w = max(1, len(no_code.split()))
         ratio = out_w / src_w
         rmin = float(mode_cfg.get("compression_ratio_min", 0.15))
         rmax = float(mode_cfg.get("compression_ratio_max", 3.0))
-        if ratio < rmin or ratio > rmax:
+        if ratio < rmin or (src_w >= 300 and ratio > rmax):
             findings.append(_mk(catalog, "S3", f"compression ratio {ratio:.2f} outside [{rmin}, {rmax}] for '{summary_mode}'"))
 
     # --- S4: duplicate / near-duplicate bullets ---
@@ -352,7 +379,10 @@ def run_text_rules(
         findings.append(_mk(catalog, "M1", "currency sign collides with inline math delimiter", excerpt=cur_spans[0]))
     for w in val["warnings"]:
         if w["kind"] == "undefined_symbol":
-            findings.append(_mk(catalog, "M1", w["message"]))
+            # Severity warn (not error): real KaTeX parse errors & unbalanced $$ stay error
+            f_sym = _mk(catalog, "M1", w["message"])
+            f_sym.severity = "warn"
+            findings.append(f_sym)
 
     # --- M2: code fences language tag, sandbox output, loop-vs-Big-O, SQL dialect/tables ---
     for fm in re.finditer(r"(?m)^```([ \t]*)\n", text):

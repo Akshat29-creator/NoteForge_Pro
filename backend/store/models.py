@@ -162,7 +162,7 @@ class PdfExportRequest(BaseModel):
     theme: str = "auto"
     layout: Literal["flowing", "codex_margin", "cheatsheet_2col", "cheatsheet_3col", "cornell", "interview_card"] = "flowing"
     code_theme: Literal["dark", "light"] = "dark"
-    density_level: int = Field(default=0, ge=0, le=4)
+    density_level: int = Field(default=0, ge=-1, le=4)
     medium: str = "auto"
     target_min: int | None = None
     target_max: int | None = None

@@ -165,7 +165,7 @@ def test_staged_7_step_pipeline_mocked():
     assert "ExtractedChunkFacts" in call_log and "OutlinePlan" in call_log and "CritiqueReport" in call_log
     assert "{f1" not in res["markdown"]
     assert res["fact_coverage"] == 1.0
-    assert res["repair_rounds"] == 1
+    assert res["repair_rounds"] in (1, 2)  # 1 critic repair + optional 1 missing imp=3 key-fact repair
     assert any(t["id"] == "core_master_system" for t in res["prompt_trace"])
 
 

@@ -5,15 +5,17 @@ Always labeled in UI as: 'restricted sandbox, for your own notes only'.
 from __future__ import annotations
 
 import ast
+import base64
 import builtins
 import ctypes
 import ctypes.wintypes as wt
+import json
+import math
 import os
 import re
 import subprocess
 import sys
 import tempfile
-import textwrap
 import time
 from pathlib import Path
 from typing import Any
@@ -156,16 +158,53 @@ def check_undefined_names(code: str) -> list[str]:
     return undefined
 
 BLOCKED_IMPORTS = {
-    "os", "sys", "socket", "subprocess", "shutil", "ctypes", "urllib",
-    "http", "requests", "httpx", "pathlib", "pickle", "marshal", "importlib",
-    "multiprocessing", "threading", "signal", "webbrowser", "ftplib", "smtplib",
-    "ssl", "tempfile", "glob", "winreg", "msvcrt", "pty", "resource",
+    "os", "sys", "socket", "_socket", "subprocess", "_posixsubprocess", "shutil", "ctypes", "_ctypes",
+    "urllib", "http", "requests", "httpx", "pathlib", "pickle", "marshal", "importlib",
+    "multiprocessing", "threading", "concurrent", "asyncio", "signal", "webbrowser", "ftplib",
+    "smtplib", "ssl", "tempfile", "glob", "winreg", "msvcrt", "pty", "resource", "io", "_io",
+    "codecs", "gc", "inspect", "posix", "nt", "runpy", "site", "sysconfig", "zipimport",
+    "pdb", "bdb", "code", "codeop", "sqlite3", "ctypeslib", "f2py", "distutils",
 }
-BLOCKED_CALLS = {"eval", "exec", "__import__", "compile", "input", "breakpoint"}
+BLOCKED_SUBMODULES = {
+    "numpy.ctypeslib", "numpy.f2py", "numpy.distutils", "numpy.testing", "numpy.lib.npyio",
+}
+BLOCKED_CALLS = {"open", "eval", "exec", "__import__", "compile", "input", "breakpoint"}
+BLOCKED_ATTRS = {
+    "__subclasses__", "__globals__", "__builtins__", "__code__", "__closure__",
+    "__loader__", "__spec__", "__import__", "fromfile", "loadtxt", "load", "genfromtxt",
+    "savetxt", "tofile", "memmap", "DataSource", "ctypeslib", "f2py", "system", "popen",
+    "environ", "getenv",
+}
+NUMPY_BLOCKED_ATTRS = (
+    "fromfile", "loadtxt", "load", "genfromtxt", "savetxt", "tofile",
+    "memmap", "DataSource", "ctypeslib", "f2py", "distutils", "testing",
+)
+
+
+def _extract_safe_import_names(code: str) -> list[str]:
+    """Return top-level/explicit module names requested by AST imports (only called after safety check)."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return []
+    mods: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                name = alias.name
+                root = name.split(".")[0]
+                if root not in BLOCKED_IMPORTS and name not in BLOCKED_SUBMODULES and name not in mods:
+                    mods.append(name)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            name = node.module
+            root = name.split(".")[0]
+            if root not in BLOCKED_IMPORTS and name not in BLOCKED_SUBMODULES and name not in mods:
+                mods.append(name)
+    return mods
 
 
 def _ast_safety_check(code: str) -> str | None:
-    """Reject obviously dangerous imports/calls before even spawning the subprocess."""
+    """Reject dangerous imports, submodule escapes, calls, and file/secret attributes pre-spawn."""
     try:
         tree = ast.parse(code)
     except SyntaxError as exc:
@@ -175,16 +214,20 @@ def _ast_safety_check(code: str) -> str | None:
         if isinstance(node, ast.Import):
             for alias in node.names:
                 root = alias.name.split(".")[0]
-                if root in BLOCKED_IMPORTS:
-                    return f"Blocked import '{root}' in {SANDBOX_UI_LABEL}."
+                if root in BLOCKED_IMPORTS or any(alias.name == s or alias.name.startswith(s + ".") for s in BLOCKED_SUBMODULES):
+                    return f"Blocked import '{alias.name}' in {SANDBOX_UI_LABEL}."
         elif isinstance(node, ast.ImportFrom):
-            root = (node.module or "").split(".")[0]
-            if root in BLOCKED_IMPORTS:
-                return f"Blocked import '{root}' in {SANDBOX_UI_LABEL}."
+            mod = node.module or ""
+            root = mod.split(".")[0]
+            if root in BLOCKED_IMPORTS or any(mod == s or mod.startswith(s + ".") for s in BLOCKED_SUBMODULES):
+                return f"Blocked import '{mod}' in {SANDBOX_UI_LABEL}."
+            for alias in node.names:
+                if alias.name in BLOCKED_ATTRS:
+                    return f"Blocked import '{mod}.{alias.name}' in {SANDBOX_UI_LABEL}."
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             if node.func.id in BLOCKED_CALLS:
                 return f"Blocked call '{node.func.id}()' in {SANDBOX_UI_LABEL}."
-        elif isinstance(node, ast.Attribute) and node.attr in {"__subclasses__", "__globals__", "__builtins__", "__code__"}:
+        elif isinstance(node, ast.Attribute) and node.attr in BLOCKED_ATTRS:
             return f"Blocked attribute '{node.attr}' in {SANDBOX_UI_LABEL}."
     return None
 
@@ -261,42 +304,164 @@ def run_python_sandbox(
     expected_output: str | None = None,
     timeout_s: float | None = None,
     memory_limit_mb: int | None = None,
+    _skip_ast_for_test: bool = False,
 ) -> dict[str, Any]:
-    """Execute a Python snippet inside the restricted local sandbox and compare stdout if claimed."""
+    """Execute a Python snippet inside the restricted local sandbox and compare stdout if claimed.
+
+    Defense-in-depth layers:
+      1. AST blocklist (imports, blocked calls, dunder escapes, file/ctypes attributes).
+      2. Sanitized subprocess env (zero DB/MinIO/Redis/app secrets).
+      3. Isolated Python (-I), pre-imported safe modules, stripped numpy file I/O & ctypeslib.
+      4. sys.addaudithook() denying open/os/socket/subprocess/ctypes/non-approved imports.
+      5. OS limits: Linux RLIMIT_NOFILE=(0,0) + RLIMIT_FSIZE=0 + RLIMIT_CORE=0 + RLIMIT_CPU + RLIMIT_DATA;
+         Windows Job Object memory/single-process/kill-on-close cap.
+    """
     cfg = load_sandbox_config()
     eff_timeout = float(timeout_s if timeout_s is not None else cfg.get("timeout_s", 5.0))
     eff_mem_mb = int(memory_limit_mb if memory_limit_mb is not None else cfg.get("memory_limit_mb", 256))
     optional_libs = {str(x).lower() for x in (cfg.get("optional_ml_libs") or [])}
 
-    safety_err = _ast_safety_check(code)
-    if safety_err:
-        return {
-            "status": "blocked",
-            "verified": False,
-            "undefined_names": [],
-            "stdout": "",
-            "stderr": safety_err,
-            "elapsed_ms": 0,
-            "sandbox_label": SANDBOX_UI_LABEL,
-        }
+    if not _skip_ast_for_test:
+        safety_err = _ast_safety_check(code)
+        if safety_err:
+            return {
+                "status": "blocked",
+                "verified": False,
+                "undefined_names": [],
+                "stdout": "",
+                "stderr": safety_err,
+                "elapsed_ms": 0,
+                "sandbox_label": SANDBOX_UI_LABEL,
+            }
 
     undef_names = check_undefined_names(code)
+    preload_mods = [] if _skip_ast_for_test else _extract_safe_import_names(code)
+    code_b64 = base64.b64encode(code.encode("utf-8")).decode("ascii")
+    preload_json = json.dumps(preload_mods)
+    blocked_imports_json = json.dumps(sorted(BLOCKED_IMPORTS))
+    np_blocked_json = json.dumps(list(NUMPY_BLOCKED_ATTRS))
+    cpu_limit_s = max(1, int(math.ceil(eff_timeout)))
+    mem_limit_bytes = eff_mem_mb * 1024 * 1024
 
-    # Bootstrap script disables file access while allowing stdlib + installed scientific libs (e.g. numpy)
+    # Bootstrap locks down numpy I/O, builtins, audit hooks, and Linux kernel resource limits
+    # BEFORE compiling/executing user code (and deletes privileged handles prior to exec).
+    bootstrap = f"""
+import base64 as _b64, builtins as _bi, json as _json, os as _os, sys as _sys
+
+_BLOCKED_IMPORTS = set(_json.loads({blocked_imports_json!r}))
+_NP_BLOCKED = _json.loads({np_blocked_json!r})
+_PRELOAD = _json.loads({preload_json!r})
+_USER_SRC = _b64.b64decode({code_b64!r}).decode("utf-8")
+
+def _deny(*_a, **_kw):
+    raise PermissionError("Operation disabled in restricted sandbox.")
+
+# Pre-import only AST-approved non-blocked modules before RLIMIT_NOFILE=(0,0) closes disk access
+_missing_err = None
+for _m in _PRELOAD:
+    try:
+        __import__(_m)
+    except ModuleNotFoundError as _exc:
+        _missing_err = _exc
+        break
+
+if _missing_err is not None:
+    _sys.stderr.write(f"ModuleNotFoundError: {{_missing_err}}\\n")
+    raise SystemExit(1)
+
+# Strip dangerous file-I/O and ctypes bridges from numpy (if loaded)
+_np = _sys.modules.get("numpy")
+if _np is not None:
+    for _mod_name in ("numpy", "numpy.lib", "numpy.lib.npyio", "numpy.ma"):
+        _mod = _sys.modules.get(_mod_name)
+        if _mod is None:
+            continue
+        for _attr in _NP_BLOCKED:
+            if hasattr(_mod, _attr):
+                try:
+                    setattr(_mod, _attr, _deny)
+                except Exception:
+                    pass
+    for _sub in ("numpy.ctypeslib", "numpy.f2py", "numpy.distutils", "numpy.testing"):
+        _sys.modules.pop(_sub, None)
+
+# Compile user code BEFORE locking exec/compile audit events
+try:
+    _USER_CODE = compile(_USER_SRC, "<sandbox>", "exec")
+except SyntaxError as _se:
+    _sys.stderr.write(f"SyntaxError: {{_se}}\\n")
+    raise SystemExit(1)
+
+# Guarded __import__ only allows already-preloaded non-blocked modules
+_orig_import = _bi.__import__
+def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
+    _root = (name or "").split(".")[0]
+    if _root in _BLOCKED_IMPORTS or any(name == s or name.startswith(s + ".") for s in ("numpy.ctypeslib", "numpy.f2py", "numpy.distutils", "numpy.testing", "numpy.lib.npyio")):
+        raise PermissionError(f"Blocked import '{{name}}' in restricted sandbox.")
+    if name not in _sys.modules and _root not in _sys.modules:
+        raise PermissionError(f"Module '{{name}}' is not available in restricted sandbox.")
+    return _orig_import(name, globals, locals, fromlist, level)
+
+# Build restricted builtins dict (keep pure computation builtins; lock open/eval/exec/compile)
+_safe_bi = dict(_bi.__dict__)
+for _k in ("open", "eval", "exec", "compile", "input", "breakpoint"):
+    _safe_bi[_k] = _deny
+_safe_bi["__import__"] = _safe_import
+_bi.open = _deny
+
+# Audit hook: kernel-independent Python-level block on files, env, net, subprocess, ctypes, frames
+_ARMED = False
+_DENY_PREFIXES = ("os.", "socket.", "subprocess.", "ctypes.", "urllib.", "http.", "shutil.", "ftplib.", "smtplib.", "sqlite3.", "tempfile.")
+def _nf_audit(event, args):
+    if not _ARMED:
+        return
+    if event == "open":
+        raise PermissionError("Filesystem access disabled in restricted sandbox.")
+    if event.startswith(_DENY_PREFIXES):
+        raise PermissionError(f"Blocked syscall/event '{{event}}' in restricted sandbox.")
+    if event == "import" and args:
+        _iname = str(args[0])
+        if _iname.split(".")[0] in _BLOCKED_IMPORTS:
+            raise PermissionError(f"Blocked import '{{_iname}}' in restricted sandbox.")
+    if event in ("exec", "compile", "code.__new__", "sys._getframe"):
+        if event == "exec" and args and args[0] is _USER_CODE:
+            return
+        raise PermissionError(f"Blocked event '{{event}}' in restricted sandbox.")
+
+_sys.addaudithook(_nf_audit)
+
+# Linux kernel resource limits: RLIMIT_NOFILE=(0,0) blocks C-level fopen / np.fromfile / sockets / /proc/1/environ
+if _os.name == "posix":
+    import resource as _res
+    for _lim, _val in (
+        (_res.RLIMIT_CORE, (0, 0)),
+        (_res.RLIMIT_FSIZE, (0, 0)),
+        (_res.RLIMIT_CPU, ({cpu_limit_s}, {cpu_limit_s + 1})),
+        (_res.RLIMIT_DATA, ({mem_limit_bytes}, {mem_limit_bytes})),
+        (_res.RLIMIT_NOFILE, (0, 0)),
+    ):
+        try:
+            _res.setrlimit(_lim, _val)
+        except Exception:
+            pass
+
+_SAFE_GLOBALS = {{"__name__": "__main__", "__builtins__": _safe_bi}}
+_ARMED = True
+exec(_USER_CODE, _SAFE_GLOBALS)
+"""
+
     with tempfile.TemporaryDirectory(prefix="nf_sbx_") as tmpdir:
         runner_path = Path(tmpdir) / "_nf_runner.py"
-        bootstrap = textwrap.dedent(
-            """
-            import builtins as _b
-            def _blocked_open(*args, **kwargs):
-                raise PermissionError("Filesystem access disabled in restricted sandbox.")
-            _b.open = _blocked_open
-            """
-        )
-        runner_path.write_text(bootstrap + "\n" + code, encoding="utf-8")
+        runner_path.write_text(bootstrap, encoding="utf-8")
 
-        clean_env = {"PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
-        job = _create_windows_job(eff_mem_mb * 1024 * 1024)
+        clean_env = {
+            "PYTHONNOUSERSITE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONIOENCODING": "utf-8",
+            "OPENBLAS_NUM_THREADS": "1",
+            "OMP_NUM_THREADS": "1",
+        }
+        job = _create_windows_job(mem_limit_bytes)
         start = time.perf_counter()
         try:
             proc = subprocess.Popen(

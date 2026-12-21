@@ -911,6 +911,9 @@ async def pg_chat_stream(body: dict[str, Any], ctx: dict[str, Any] = Depends(req
 
 @router.post("/pipeline/run")
 async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(require_pg_user)) -> Response:
+    from backend.pdf.page_fit import fit_markdown_and_render_pdf
+    from backend.prompt_engine.pipeline import run_staged_pipeline
+
     repo = _repo(ctx)
     pid = str(body.get("project_id") or "")
     prompt = str(body.get("prompt") or body.get("message") or "").strip()
@@ -926,8 +929,50 @@ async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(re
     elif not await repo.get_project(pid):
         _SEEN_REQUEST_IDS.pop(req_id, None)
         raise HTTPException(status_code=404, detail="Project not found")
+    proj = await repo.get_project(pid) or {"title": prompt[:60] or "Study Notes", "theme": "codex"}
     model = str(body.get("model") or os.getenv("DEFAULT_MODEL", "qwen3.5:9b"))
     speed_preset = str(body.get("speed_preset") or "balanced").lower()
+    raw_mode = str(body.get("prompt_id") or body.get("mode_id") or "auto").lower()
+    mode_map = {
+        "dsa": "cs_dsa", "cs_dsa": "cs_dsa",
+        "ml": "cs_aiml", "aiml": "cs_aiml", "cs_aiml": "cs_aiml",
+        "hld": "cs_hld", "system_design": "cs_hld", "cs_hld": "cs_hld",
+        "core": "cs_core", "cs_core": "cs_core",
+        "sql": "cs_sql", "cs_sql": "cs_sql",
+        "math": "cs_math_ml", "cs_math_ml": "cs_math_ml",
+        "concept": "cs_concept_explainer", "cs_concept_explainer": "cs_concept_explainer",
+    }
+    mode_id = mode_map.get(raw_mode, "cs_dsa")
+    target_min = int(body["target_min"]) if body.get("target_min") else None
+    target_max = int(body["target_max"]) if body.get("target_max") else target_min
+    target_pages = max(1, target_max or target_min or 2)
+    req_layout = str(body.get("layout") or ("cheatsheet_2col" if body.get("length_choice") == "cheat_sheet" else "flowing"))
+    theme_id = str(body.get("theme") or proj.get("theme") or "codex")
+    if theme_id == "auto":
+        theme_id = "codex"
+    expand_gk = bool(body.get("expand_general_knowledge", False))
+    include_cover = bool(body.get("include_cover", False))
+    include_toc = bool(body.get("include_toc", False))
+
+    # Pull any saved source chunks for this project to feed run_staged_pipeline
+    sf = pg_runtime.require_sf()
+    async with user_scoped_session(sf, ctx["user"]["id"]) as session:
+        src_rows = (
+            await session.execute(
+                text("SELECT chunk_code, content FROM chunks WHERE project_id = :pid ORDER BY id LIMIT 40"),
+                {"pid": uuid.UUID(pid)},
+            )
+        ).mappings().all()
+    chunks_in: list[dict[str, str]] = [
+        {"id": str(r["chunk_code"] or f"c{i}"), "text": str(r["content"] or "")}
+        for i, r in enumerate(src_rows, start=1)
+        if str(r["content"] or "").strip()
+    ]
+    if prompt:
+        chunks_in.insert(0, {"id": "c_prompt", "text": prompt})
+    if not chunks_in:
+        chunks_in = [{"id": "c_prompt", "text": "Create concise study notes."}]
+
     cancel_ev = asyncio.Event()
     _ACTIVE_CANCELS[req_id] = (cancel_ev, str(ctx["user"]["id"]))
 
@@ -936,6 +981,7 @@ async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(re
         await repo.add_message(pid, role="user", content=prompt or "Generate study notes")
         stage_log: list[dict[str, Any]] = []
         stage_starts: dict[str, tuple[str, float]] = {}
+        ev_queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
 
         def _stage_ev(stage: str, status: str, detail: str = "") -> str:
             now_iso = datetime.now(timezone.utc).isoformat()
@@ -953,57 +999,93 @@ async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(re
                 stage_log.append(payload)
             return f"event: stage\ndata: {json.dumps(payload)}\n\n"
 
+        async def _emit(ev_name: str, data: dict[str, Any]) -> None:
+            await ev_queue.put((ev_name, data))
+
         yield _stage_ev("ANALYZE", "running")
-        yield _stage_ev("ANALYZE", "done", f"{len(prompt.split())} words")
+        yield _stage_ev("ANALYZE", "done", f"{sum(len(c['text'].split()) for c in chunks_in)} words")
         yield _stage_ev("WRITE", "running")
-        chunks: list[str] = []
+
         try:
-            async with httpx.AsyncClient(timeout=180.0) as c:
-                async with c.stream(
-                    "POST",
-                    f"{_ollama_url()}/api/chat",
-                    json={
-                        "model": model,
-                        "stream": True,
-                        "think": False,
-                        "messages": [
-                            {"role": "system", "content": "Write crisp, accurate Markdown study notes starting with '# Title' and '> **TL;DR:** ...'. Never invent facts."},
-                            {"role": "user", "content": prompt or "Create concise study notes."},
-                        ],
-                        "options": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "presence_penalty": 1.2},
-                    },
-                ) as resp:
-                    async for line in resp.aiter_lines():
-                        if cancel_ev.is_set():
-                            break
-                        if not line:
-                            continue
-                        try:
-                            tok = ((json.loads(line).get("message") or {}).get("content")) or ""
-                            if tok:
-                                chunks.append(tok)
-                                yield f"event: token\ndata: {json.dumps({'token': tok})}\n\n"
-                        except Exception:
-                            continue
-            md = "".join(chunks).strip()
-            yield _stage_ev("WRITE", "done", f"{len(md.split())} words")
+            pipe_task = asyncio.create_task(
+                run_staged_pipeline(
+                    chunks=chunks_in,
+                    mode_id=mode_id,
+                    target_pages=target_pages,
+                    speed_preset=speed_preset,
+                    layout=req_layout,
+                    include_cover=include_cover,
+                    include_toc=include_toc,
+                    expand_gk=expand_gk,
+                    model=model,
+                    ollama_base_url=_ollama_url(),
+                    use_embeddings=False,
+                    emit=_emit,
+                )
+            )
+            while not pipe_task.done() or not ev_queue.empty():
+                if cancel_ev.is_set() and not pipe_task.done():
+                    pipe_task.cancel()
+                    break
+                try:
+                    item = await asyncio.wait_for(ev_queue.get(), timeout=0.15)
+                except asyncio.TimeoutError:
+                    continue
+                if item is None:
+                    break
+                ev_name, data = item
+                if ev_name == "token":
+                    tok = str(data.get("text") or "")
+                    if tok:
+                        yield f"event: token\ndata: {json.dumps({'delta': tok, 'token': tok})}\n\n"
+            res = await pipe_task
+            md_raw = str(res.get("markdown") or "").strip()
+            yield _stage_ev("WRITE", "done", f"{len(md_raw.split())} words")
+
             if speed_preset == "fast":
                 yield _stage_ev("VERIFY", "skipped", "fast preset")
                 yield _stage_ev("POLISH", "skipped", "fast preset")
             else:
                 yield _stage_ev("VERIFY", "running")
-                yield _stage_ev("VERIFY", "done", "checked")
-                yield _stage_ev("POLISH", "skipped" if speed_preset == "balanced" else "running")
-                if speed_preset != "balanced":
+                yield _stage_ev("VERIFY", "done", f"fact_cov={res.get('fact_coverage', 1.0):.2f}")
+                if speed_preset == "balanced":
+                    yield _stage_ev("POLISH", "skipped", "balanced preset")
+                else:
+                    yield _stage_ev("POLISH", "running")
                     yield _stage_ev("POLISH", "done", "polished")
+
+            # Canonical shared tighten/expand PDF page-fit loop (same function used by evals/run_live_p7.py!)
             yield _stage_ev("RENDER", "running")
-            if md:
-                await repo.save_document(pid, md, summary="Pipeline generated")
-            yield _stage_ev("RENDER", "done", "ready")
-            if md:
+            final_md = md_raw
+            page_info: dict[str, Any] = {"actual_pages": None, "within_15pct": True}
+            if md_raw:
+                with tempfile.TemporaryDirectory(prefix="nf_pipe_fit_") as td:
+                    out_pdf = Path(td) / "fitted.pdf"
+                    final_md, page_info, _built, _pdf_info, _lint_info = await fit_markdown_and_render_pdf(
+                        markdown_text=md_raw,
+                        title=str(res.get("title") or proj.get("title") or "Study Notes"),
+                        theme_id=theme_id,
+                        layout=req_layout,
+                        code_theme="light",
+                        include_cover=include_cover,
+                        include_toc=include_toc,
+                        out_pdf=out_pdf,
+                        target_min=target_min or target_pages,
+                        target_max=target_max or target_pages,
+                        tolerance_pct=15,
+                        run_adjust_loop=True,
+                    )
+                await repo.save_document(pid, final_md, summary="Pipeline generated")
+                yield f"event: markdown_replace\ndata: {json.dumps({'markdown': final_md})}\n\n"
+            yield _stage_ev("RENDER", "done", str(page_info.get("label") or "ready"))
+
+            if final_md:
                 await repo.add_message(pid, role="assistant", content="Notes generated and saved to PostgreSQL.", model=model)
             await repo.finish_job(jid, status="done")
-            yield f"event: done\ndata: {json.dumps({'project_id': pid, 'job_id': jid, 'words': len(md.split()), 'stages': list(stage_log)})}\n\n"
+            yield f"event: done\ndata: {json.dumps({'project_id': pid, 'job_id': jid, 'words': len(final_md.split()), 'stages': list(stage_log), 'page_info': page_info})}\n\n"
+        except asyncio.CancelledError:
+            await repo.finish_job(jid, status="cancelled")
+            yield f"event: error\ndata: {json.dumps({'error': 'Cancelled by user'})}\n\n"
         except Exception as exc:
             await repo.finish_job(jid, status="error", error_code=type(exc).__name__)
             yield f"event: error\ndata: {json.dumps({'error': str(exc)[:200]})}\n\n"

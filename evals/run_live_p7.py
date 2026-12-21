@@ -25,9 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.advisor.estimator import evaluate_page_target_miss  # noqa: E402
-from backend.images.pipeline_orchestrator import DROP_ORDER, drop_one_optional_layer  # noqa: E402
 from backend.pdf.exporter import render_html_to_pdf  # noqa: E402
+from backend.pdf.page_fit import fit_markdown_and_render_pdf  # noqa: E402
 from backend.prompt_engine.pipeline import run_staged_pipeline  # noqa: E402
 from backend.render.pdf_html import build_pdf_html  # noqa: E402
 from evals.harness import _run_single_shot  # noqa: E402
@@ -58,7 +57,7 @@ def _read_vram_mib() -> float | None:
         return None
 
 
-def _render_and_adjust_pdf(
+async def _render_and_adjust_pdf(
     markdown: str,
     *,
     title: str,
@@ -68,89 +67,23 @@ def _render_and_adjust_pdf(
     include_cover: bool = False,
     allow_adjust: bool = True,
 ) -> tuple[str, int, str, dict[str, Any]]:
-    """Render Markdown to A4 PDF (--disable-gpu) and tighten/expand deterministically to hit target ±15%."""
-    cur_md = markdown
-    cur_layout = layout
-    cur_density = 0
-    actions_taken: list[str] = []
-
-    def _do_render(md_txt: str, lay: str, dens: int) -> tuple[int, str]:
-        built = build_pdf_html(
-            markdown_text=md_txt,
-            title=title,
-            theme_id="codex",
-            layout=lay,
-            include_cover=include_cover,
-            include_toc=False,
-            density_level=dens,
-        )
-        info = render_html_to_pdf(
-            built["html"],
-            pdf_path,
-            title=title,
-            include_cover=include_cover,
-            quality="screen",
-        )
-        return int(info["page_count"]), built["html"]
-
-    pages, html_out = _do_render(cur_md, cur_layout, cur_density)
-    miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
-
-    if allow_adjust and not miss["within_tolerance"]:
-        if miss["action"] == "tighten":
-            # Step 1: tighten vertical spacing while keeping L10 >=8pt (preserves ALL sourced content!)
-            for dens in (1, 2):
-                cur_density = dens
-                actions_taken.append(f"density:->{dens}")
-                pages, html_out = _do_render(cur_md, cur_layout, cur_density)
-                miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
-                if miss["within_tolerance"] or miss["action"] != "tighten":
-                    break
-            # Step 2: drop optional fluff layers or shift to multi-column layout if still over target
-            if not miss["within_tolerance"] and miss["action"] == "tighten":
-                for layer in DROP_ORDER:
-                    if layer == "tighten_spacing":
-                        if cur_layout == "flowing":
-                            cur_layout = "cheatsheet_2col"
-                            actions_taken.append("layout:flowing->cheatsheet_2col")
-                            pages, html_out = _do_render(cur_md, cur_layout, cur_density)
-                            miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
-                        if not miss["within_tolerance"] and miss["action"] == "tighten" and cur_layout == "cheatsheet_2col":
-                            cur_layout = "cheatsheet_3col"
-                            actions_taken.append("layout:cheatsheet_2col->cheatsheet_3col")
-                            pages, html_out = _do_render(cur_md, cur_layout, cur_density)
-                    else:
-                        nxt, changed = drop_one_optional_layer(cur_md, layer)
-                        if changed:
-                            cur_md = nxt
-                            actions_taken.append(f"drop:{layer}")
-                            pages, html_out = _do_render(cur_md, cur_layout, cur_density)
-                    miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
-                    if miss["within_tolerance"] or miss["action"] != "tighten":
-                        break
-        elif miss["action"] == "expand":
-            if cur_layout != "flowing":
-                cur_layout = "flowing"
-                actions_taken.append("layout:compact->flowing")
-                pages, html_out = _do_render(cur_md, cur_layout, cur_density)
-                miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
-            # Step 2: spacious editorial breathing room (density -1, zero filler words!)
-            if not miss["within_tolerance"] and miss["action"] == "expand":
-                cur_density = -1
-                actions_taken.append("density:->-1(spacious)")
-                pages, html_out = _do_render(cur_md, cur_layout, cur_density)
-                miss = evaluate_page_target_miss(target_pages, target_pages, pages, tolerance_pct=15)
-
-    return cur_md, pages, html_out, {
-        "target_pages": target_pages,
-        "actual_pages": pages,
-        "layout_used": cur_layout,
-        "density_used": cur_density,
-        "within_15pct": bool(miss["within_tolerance"]),
-        "delta_pages": pages - target_pages,
-        "label": miss["summary"],
-        "adjust_actions": actions_taken,
-    }
+    """Delegate to the canonical shared tighten/expand loop in backend/pdf/page_fit.py."""
+    win_md, page_info, built, pdf_info, _lint_info = await fit_markdown_and_render_pdf(
+        markdown_text=markdown,
+        title=title,
+        theme_id="codex",
+        layout=layout,
+        code_theme="light",
+        include_cover=include_cover,
+        include_toc=False,
+        out_pdf=pdf_path,
+        target_min=target_pages,
+        target_max=target_pages,
+        tolerance_pct=15,
+        run_adjust_loop=allow_adjust,
+        quality="screen",
+    )
+    return win_md, int(pdf_info["page_count"]), built["html"], page_info
 
 
 def _print_estimates(configs: list[str], n_cases: int) -> None:
@@ -230,9 +163,8 @@ async def run_one_case(
     vram_after = _read_vram_mib()
     peak_vram = max(v for v in (vram_before, vram_after) if v is not None) if (vram_before or vram_after) else None
 
-    # Render PDF & run tighten/expand loop ONLY for staged configs (baseline renders as-is)
-    md_final, actual_pages, html_out, pg_info = await asyncio.to_thread(
-        _render_and_adjust_pdf,
+    # Render PDF & run canonical shared tighten/expand loop ONLY for staged configs (baseline renders as-is)
+    md_final, actual_pages, html_out, pg_info = await _render_and_adjust_pdf(
         md_raw,
         title=str(case["title"]),
         target_pages=target_pages,
@@ -350,7 +282,14 @@ def summarize_results(all_recs: dict[str, list[dict[str, Any]]], out_dir: Path) 
 
 
 async def main_async(args: argparse.Namespace) -> None:
-    cases = load_golden_cases(limit=args.limit)
+    if args.golden_dir:
+        import yaml
+        gdir = Path(args.golden_dir).resolve()
+        cases = [yaml.safe_load(fp.read_text(encoding="utf-8")) for fp in sorted(gdir.glob("*.yaml"))]
+        if args.limit:
+            cases = cases[: args.limit]
+    else:
+        cases = load_golden_cases(limit=args.limit)
     if args.cases:
         want = set(args.cases)
         cases = [c for c in cases if str(c["id"]) in want]
@@ -385,6 +324,7 @@ def main() -> None:
     ap.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--out-dir", default=str(OUT_ROOT))
+    ap.add_argument("--golden-dir", default=None, help="Optional alternate YAML cases dir (e.g. evals/holdout)")
     ap.add_argument("--estimate-only", action="store_true")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()

@@ -91,8 +91,11 @@ def test_s1_tldr_required_and_word_bounds() -> None:
 
 
 def test_s2_section_openers_and_subtitle() -> None:
-    md = "# Topic\n\n## Code\n```python\nx = 1\n```\n"
-    assert any(f.rule_id == "S2" for f in run_rules_engine(md, auto_fix=False).findings)
+    md_prose_sec = "# Topic\n\n## Core Concepts\n- Bullet without a leading takeaway sentence.\n"
+    assert any(f.rule_id == "S2" for f in run_rules_engine(md_prose_sec, auto_fix=False).findings)
+    # Code-led headings are intentionally exempt from S2 noise
+    md_code_sec = "# Topic\n\n## Code\n```python\nx = 1\n```\n"
+    assert not any(f.rule_id == "S2" for f in run_rules_engine(md_code_sec, auto_fix=False).findings)
 
 
 def test_s3_compression_ratio() -> None:

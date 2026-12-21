@@ -428,7 +428,7 @@ async def run_staged_pipeline(
             )
         stage_timings["write"] = round(stage_timings.get("write", 0.0) + (time.perf_counter() - t_w), 3)
 
-        # 4. VALIDATE (deterministic, free)
+        # 4. VALIDATE (deterministic, free) + check high-importance non-code/table facts actually appear
         t_v = time.perf_counter()
         sec_valid_ids = {f["id"] for f in sec_facts}
         val = validate_section_markdown(
@@ -437,6 +437,16 @@ async def run_staged_pipeline(
             allowed_images=img_set,
             style_rules=style_rules,
         )
+        hi_sec_facts = [f for f in sec_facts if int(f.get("importance", 2)) >= 3 and f.get("kind") not in {"code", "table"}]
+        def _missing_hi_facts(txt: str) -> list[dict[str, Any]]:
+            low_t = (txt or "").lower()
+            miss_list: list[dict[str, Any]] = []
+            for hf in hi_sec_facts:
+                ft = {w for w in re.findall(r"[a-z0-9]{3,}", str(hf.get("text") or "").lower()) if w not in {"the", "and", "for", "with", "that", "this", "from", "into", "are", "was", "were", "has", "have"}}
+                if ft and (sum(1 for w in ft if w in low_t) / len(ft)) < 0.45:
+                    miss_list.append(hf)
+            return miss_list
+        missing_hi = _missing_hi_facts(draft)
         stage_timings["validate"] = round(stage_timings.get("validate", 0.0) + (time.perf_counter() - t_v), 3)
 
         # 5. CRITIQUE (gated by speed preset)
@@ -464,6 +474,9 @@ async def run_staged_pipeline(
         pending_fixes = list(issues)
         if not pending_fixes and val["errors"]:
             pending_fixes = [{"type": e["kind"], "quote": "", "fix": e["message"]} for e in val["errors"]]
+        if missing_hi:
+            for hf in missing_hi[:2]:
+                pending_fixes.insert(0, {"type": "missing_key_fact", "quote": "", "fix": f"Include this required key fact naturally with its tag {{{hf['id']}}}: {hf['text']}"})
 
         while pending_fixes and rounds < max_repairs:
             rounds += 1
@@ -507,18 +520,31 @@ async def run_staged_pipeline(
 
         # Fallback with subtle check flag if still invalid after max repairs
         final_sec = last_valid_draft if not val["valid"] and rounds >= max_repairs else draft
-        if not val["valid"]:
-            final_sec = final_sec.rstrip() + "\n\n> [check] Verify this section against source facts.\n"
 
-        # Normalize inline-glued fences/callouts, strip stray [diagram: ...] placeholders, normalize terminology & strip {fN} tags
+        # Normalize inline-glued fences/callouts, strip fabricated image links & stray [diagram: ...] placeholders
         final_sec = re.sub(r"\s*\[diagram:[^\]]*\]", "", final_sec, flags=re.IGNORECASE)
+        def _drop_unlisted_md_img(m: re.Match[str]) -> str:
+            target = m.group(2).strip()
+            if target.startswith(("http://", "https://", "data:")) or target in img_set:
+                return m.group(0)
+            return ""
+        final_sec = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", _drop_unlisted_md_img, final_sec)
         final_sec, _norm_fx = normalize_markdown_fences_and_callouts(final_sec)
+        # Deterministic C6 safety net: retain any still-dropped importance-3 fact as a crisp sourced note
+        still_missing_hi = _missing_hi_facts(final_sec)
+        if still_missing_hi:
+            extra_bullets = "\n".join(f"- {hf['text'].strip()} {{{hf['id']}}}" for hf in still_missing_hi)
+            final_sec = final_sec.rstrip() + "\n\n" + extra_bullets + "\n"
+        # Re-validate after deterministic normalization so check flag only appears if truly broken
+        val_post = validate_section_markdown(final_sec, valid_fact_ids=sec_valid_ids if sec_valid_ids else valid_fact_ids, allowed_images=img_set, style_rules=style_rules)
+        if not val_post["valid"]:
+            final_sec = final_sec.rstrip() + "\n\n> [check] Verify this section against source facts.\n"
         final_sec, _term_flags = check_and_normalize_terminology(final_sec, merged_glossary, auto_normalize=True)
         stripped_sec, prov = extract_and_strip_fact_tags(final_sec)
         stripped_sec, _ = normalize_markdown_fences_and_callouts(stripped_sec)
         all_provenance.extend(prov)
         all_section_mds.append(stripped_sec.strip())
-        validation_reports.append({"section": sec_title, "repair_rounds": rounds, **val})
+        validation_reports.append({"section": sec_title, "repair_rounds": rounds, **val_post})
         prev_title = sec_title
 
     # ---------------- 7. ASSEMBLE (best-of-3 Title & TL;DR + deterministic Glossary) ----------------

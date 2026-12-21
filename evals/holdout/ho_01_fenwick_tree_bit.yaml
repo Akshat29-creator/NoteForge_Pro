@@ -1,0 +1,25 @@
+id: ho_01_fenwick_tree_bit
+category: holdout_dsa
+mode_id: cs_dsa
+target_pages: 2
+title: Fenwick Tree (Binary Indexed Tree)
+source_text: |
+  A Fenwick Tree (Binary Indexed Tree, BIT) supports prefix sum queries and point updates
+  in O(log n) time using O(n) memory and a 1-indexed array. Each index i covers a range
+  whose length equals i & -i (the lowest set bit of i). To update index i by delta, add
+  delta to tree[i] and advance i += i & -i until i > n. To query prefix(i), accumulate
+  tree[i] and retreat i -= i & -i until i == 0. Range sum [l, r] equals prefix(r) - prefix(l - 1).
+  Unlike a Segment Tree, a BIT uses half the memory and has smaller constant factors,
+  but it does not directly handle arbitrary range minimum/maximum queries without extra tricks.
+expected_sections:
+  - Intuition
+  - Algorithm
+  - Code
+  - Complexity
+expected_terms:
+  - Fenwick
+  - prefix
+  - O(log n)
+expect_code: true
+expect_mermaid: false
+expect_katex: false

@@ -1034,7 +1034,7 @@ def build_pdf_html(
         if extra_scripts
         else "<script>window.__nfReady=true;</script>"
     )
-    body_font_pt = {0: "9.8pt", 1: "9.0pt", 2: "8.2pt", 3: "7.5pt", 4: "6.9pt"}.get(density_level, "9.8pt")
+    body_font_pt = {0: "9.8pt", 1: "9.0pt", 2: "8.2pt", 3: "8.0pt", 4: "8.0pt"}.get(density_level, "9.8pt")
     body_lh = {0: "1.58", 1: "1.44", 2: "1.32", 3: "1.24", 4: "1.18"}.get(density_level, "1.58")
     page_margin = {0: "15mm 14mm", 1: "12mm 11mm", 2: "10mm 10mm", 3: "9mm 9mm", 4: "8mm 8mm"}.get(density_level, "15mm 14mm")
     theme_extra_css = structural_theme_css(theme, density_level=density_level)
@@ -1276,7 +1276,7 @@ def build_pdf_html(
   }}
   .cover-stat label {{
     display: block;
-    font-size: 7.5pt;
+    font-size: 8.0pt;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     opacity: 0.8;
@@ -1324,7 +1324,7 @@ def build_pdf_html(
   .layout-col3 .nf-body {{
     column-count: 3;
     column-gap: 11px;
-    font-size: 7.4pt;
+    font-size: 8.0pt;
     line-height: 1.34;
   }}
   /* Item 1: Tables in multi-column layouts span cleanly across all columns & never overflow */
@@ -1342,7 +1342,7 @@ def build_pdf_html(
   .layout-col3 .nf-body th, .layout-col3 .nf-body td {{
     overflow-wrap: anywhere;
     word-break: break-word;
-    font-size: 7.4pt;
+    font-size: 8.0pt;
     padding: 4px 6px;
   }}
   /* Item 7: Smaller, tighter heading scale for 2col/3col/cheat-sheet layouts */
@@ -1367,7 +1367,7 @@ def build_pdf_html(
   }}
   .layout-col2 .nf-body h2.nf-chapter .nf-sec-num,
   .layout-col3 .nf-body h2.nf-chapter .nf-sec-num {{
-    font-size: 7.5pt;
+    font-size: 8.0pt;
     padding: 1px 5px;
   }}
   .layout-col2 .nf-body h3 {{
@@ -1383,7 +1383,7 @@ def build_pdf_html(
   .layout-col2 .nf-body .nf-tldr,
   .layout-col3 .nf-body .nf-tldr {{
     column-span: all;
-    font-size: 7.9pt;
+    font-size: 8.0pt;
     padding: 6px 9px;
     margin: 4px 0 8px 0;
   }}
@@ -1437,7 +1437,7 @@ def build_pdf_html(
     border-radius: 6px;
     background: {theme["accent"]};
     color: #fff;
-    font-size: 7.5pt;
+    font-size: 8.0pt;
     font-weight: 800;
     flex-shrink: 0;
   }}
@@ -1534,7 +1534,7 @@ def build_pdf_html(
     page-break-inside: avoid;
   }}
   .nf-callout-head {{
-    font-size: 7.8pt;
+    font-size: 8.0pt;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -1667,7 +1667,7 @@ def build_pdf_html(
   .nf-leg-pill {{ display: inline-flex; align-items: center; gap: 4px; padding: 1.5px 7px; border-radius: 999px; font-size: 8pt; font-weight: 600; font-style: normal; background: {theme["surface"]}; border: 1px solid {theme["border"]}; color: {theme["ink"]}; }}
   .nf-leg-dot {{ display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }}
   .nf-fig figcaption {{
-    font-size: 7.8pt;
+    font-size: 8.0pt;
     color: {theme["muted"]};
     font-style: italic;
     margin-top: 5px;
@@ -1715,7 +1715,7 @@ def build_pdf_html(
   .st-lines {{ height: 22px; border-bottom: 1px dashed {theme["border"]}; margin-top: 8px; }}
   .nf-qr-card {{ display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: {theme["surface"]}; border: 1px solid {theme["border"]}; break-inside: avoid; }}
   .nf-qr-card img {{ width: 76px; height: 76px; border-radius: 6px; border: 1px solid {theme["border"]}; background: #fff; padding: 3px; }}
-  .nf-qr-sub {{ font-size: 7.8pt; color: {theme["muted"]}; margin-top: 3px; }}
+  .nf-qr-sub {{ font-size: 8.0pt; color: {theme["muted"]}; margin-top: 3px; }}
   .nf-keep {{ break-inside: avoid; page-break-inside: avoid; }}
   .nf-math-block {{ margin: 10px 0; text-align: center; padding: 8px 12px; background: {theme["surface"]}; border-radius: 10px; border: 1px solid {theme["border"]}; break-inside: avoid; }}
   .nf-mermaid-wrap {{ margin: 12px 0 14px; border: 1.5px solid {theme["border"]}; border-radius: 14px; background: {"#131C31" if theme["is_dark_page"] else "#FFFFFF"}; padding: 0 12px 12px; text-align: center; break-inside: avoid !important; page-break-inside: avoid !important; display: block; }}
