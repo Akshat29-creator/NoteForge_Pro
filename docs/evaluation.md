@@ -22,6 +22,22 @@ python scripts/make_rating_sheet.py --ingest rated.csv --key evals/rating_sheets
 - **Resource & timing metrics:** `latency_total_s`, `stage_timings` (per-stage latency), `tokens_per_sec`, and `peak_vram_mib`.
 - **Weak-evidence LLM judge:** `pairwise_judge_swapped()` in `evals/harness.py` runs both AB and BA orders with the local `qwen3.5:9b` model to detect position bias. Its output is explicitly marked weak evidence and never overrides deterministic hard metrics.
 
+## Latest Live Results (`qwen3.5:9b`, `evals/results/live_p7/`, Full Report: [`docs/phase7_report.md`](phase7_report.md))
+
+### Full-40 Paired (`N = 40` Identical Cases, Real Rendered PDFs)
+| Config | N | Format | Req Sec | Mermaid | Code | Grounded | Faith | Redund | Filler/100w | Rules/p | Lint | Page Acc | Within ±15% | s/case | s/page |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `single_shot_baseline` | 40 | 0.78 | 0.97 | 1.00 | 0.80 | 0.18 | 0.18 | 0.010 | 0.088 | 1.28 | 0.97 | 0.16 | 0.0% | 45.7s | 10.3s |
+| `staged_balanced` | 40 | 0.50 | 0.87 | 1.00 | 0.80 | 0.49 | 0.51 | 0.002 | 0.041 | 1.78 | 0.98 | 0.84 | 70.0% | 46.7s | 22.9s |
+
+**Publish gate:** `FAIL` (driven by a deterministic trailing-newline bug in `extract_and_strip_fact_tags()` causing `16/40` glued code fences and `"very "` matching `"every "` — details and verdict in [`docs/phase7_report.md`](phase7_report.md)).
+
+### Stratified 8-Case Subset (`N = 8` Identical Cases — Do NOT Mix With Full-40)
+- `single_shot_baseline`: `fmt=0.75`, `grd=0.19`, `within±15%=0.0%`, `38.0s/case`
+- `staged_fast` (`tldr_cands=1`): `fmt=1.00*` (paired glued-fence caveat), `grd=0.47`, `within±15%=75.0%`, `34.2s/case`
+- `staged_balanced` (`tldr_cands=3`): `fmt=0.25`, `grd=0.44`, `within±15%=50.0%`, `45.3s/case`
+- `staged_thorough` (`think=true`): `0/8` completed (5/5 attempted cases hit 120 s `ReadTimeout`)
+
 ## 40-Case Golden Mock Progression — Synthetic, Pipeline Checks Only (`evals/results/phase6_after.md`)
 > **Note:** Mock runs use `mock_generate_for_case()` and are **synthetic, pipeline checks only** — they do not measure LLM prose quality. Judge quality only from live `qwen3.5:9b` runs below.
 | Run ID | Prompt | Model | Cases | MD Valid | Mermaid | Code Verify | Page Acc | Grounded | Hit@3 | Rules/p | C3 OK | Comp | Quiz OK |

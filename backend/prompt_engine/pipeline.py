@@ -467,7 +467,7 @@ async def run_staged_pipeline(
     t0 = time.perf_counter()
     await _send("stage", {"stage": "assemble", "status": "running"})
     tl_opts, tl_think, tl_prof = resolve_stage_options("tldr", num_ctx=num_ctx, speed_preset=speed_preset, config=sampling_cfg)
-    n_cands = int(tl_prof.get("candidates", 3))
+    n_cands = 1 if speed_preset.lower() == "fast" else int(tl_prof.get("candidates", 3))
     comp_tl = composer.compose(
         stage_prompt_id="stage_assemble_tldr",
         stage_vars={

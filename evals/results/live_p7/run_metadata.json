@@ -1,0 +1,35 @@
+{
+  "experiment": "Phase 7 Option B Live Evaluation",
+  "recorded_at_local": "2026-12-21T10:21:00+05:30",
+  "model": "qwen3.5:9b",
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "parameter_size": "9.0B",
+  "quantization_level": "Q4_K_M",
+  "model_size_bytes": 6550825550,
+  "num_ctx": 8192,
+  "ollama_env_read_only": {
+    "OLLAMA_FLASH_ATTENTION": "(unset — Ollama default)",
+    "OLLAMA_KV_CACHE_TYPE": "(unset — Ollama default)",
+    "OLLAMA_NUM_PARALLEL": "(unset — Ollama default)",
+    "OLLAMA_HOST": "(unset — Ollama default)",
+    "OLLAMA_KEEP_ALIVE": "(unset — Ollama default)"
+  },
+  "tldr_candidates_rule": {
+    "staged_fast": 1,
+    "staged_balanced": 3,
+    "staged_thorough": 3
+  },
+  "full_40_configs": ["single_shot_baseline", "staged_balanced"],
+  "subset_8_configs": ["single_shot_baseline", "staged_fast", "staged_balanced", "staged_thorough"],
+  "subset_8_case_ids": [
+    "dsa_01_binary_search",
+    "ml_01_logistic_regression",
+    "sd_01_url_shortener",
+    "th_01_os_deadlock",
+    "mml_01_eigenvalues_pca",
+    "sql_01_window_functions",
+    "hi_01_hashmap_hinglish",
+    "ocr_01_noisy_heap_scan"
+  ],
+  "subset_note": "Strictly 8 cases across DSA, ML, HLD, Core CS, Math for ML, SQL, Hinglish, and OCR. Long 30-page cases (long_01, long_02) are evaluated in the full-40 single_shot_baseline vs staged_balanced comparison."
+}

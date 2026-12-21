@@ -1,0 +1,122 @@
+﻿[
+    "[default_off] dsa_01_binary_search: wall=18.08s tps=40.7 tok=504 vram=6706MiB words=277",
+    "[default_off] ml_01_logistic_regression: wall=25.55s tps=40.68 tok=1034 vram=6772MiB words=463",
+    "[default_off] sd_01_url_shortener: wall=19.97s tps=41.39 tok=821 vram=6752MiB words=419",
+    "[default_off] sql_01_window_functions: wall=28s tps=42.69 tok=1190 vram=6722MiB words=651",
+    "[default_off] long_01_distributed_systems_30p: wall=19.77s tps=40.98 tok=805 vram=6690MiB words=444",
+    {
+        "config":  "default_off",
+        "case_id":  "dsa_01_binary_search",
+        "wall_s":  18.08,
+        "prompt_eval_s":  0.246,
+        "eval_s":  12.384,
+        "eval_tokens":  504,
+        "tok_per_sec":  40.7,
+        "words":  277,
+        "vram_mib":  6706
+    },
+    {
+        "config":  "default_off",
+        "case_id":  "ml_01_logistic_regression",
+        "wall_s":  25.55,
+        "prompt_eval_s":  0.101,
+        "eval_s":  25.42,
+        "eval_tokens":  1034,
+        "tok_per_sec":  40.68,
+        "words":  463,
+        "vram_mib":  6772
+    },
+    {
+        "config":  "default_off",
+        "case_id":  "sd_01_url_shortener",
+        "wall_s":  19.97,
+        "prompt_eval_s":  0.106,
+        "eval_s":  19.834,
+        "eval_tokens":  821,
+        "tok_per_sec":  41.39,
+        "words":  419,
+        "vram_mib":  6752
+    },
+    {
+        "config":  "default_off",
+        "case_id":  "sql_01_window_functions",
+        "wall_s":  28,
+        "prompt_eval_s":  0.1,
+        "eval_s":  27.874,
+        "eval_tokens":  1190,
+        "tok_per_sec":  42.69,
+        "words":  651,
+        "vram_mib":  6722
+    },
+    {
+        "config":  "default_off",
+        "case_id":  "long_01_distributed_systems_30p",
+        "wall_s":  19.77,
+        "prompt_eval_s":  0.099,
+        "eval_s":  19.646,
+        "eval_tokens":  805,
+        "tok_per_sec":  40.98,
+        "words":  444,
+        "vram_mib":  6690
+    },
+    "[flash_q8_0_on] dsa_01_binary_search: wall=18s tps=40.42 tok=445 vram=6684MiB words=251",
+    "[flash_q8_0_on] ml_01_logistic_regression: wall=21.91s tps=41.26 tok=899 vram=6589MiB words=458",
+    "[flash_q8_0_on] sd_01_url_shortener: wall=22.55s tps=45.47 tok=1019 vram=6931MiB words=526",
+    "[flash_q8_0_on] sql_01_window_functions: wall=15.12s tps=49.49 tok=743 vram=6646MiB words=427",
+    "[flash_q8_0_on] long_01_distributed_systems_30p: wall=17.62s tps=50.2 tok=879 vram=6621MiB words=504",
+    {
+        "config":  "flash_q8_0_on",
+        "case_id":  "dsa_01_binary_search",
+        "wall_s":  18,
+        "prompt_eval_s":  0.3,
+        "eval_s":  11.009,
+        "eval_tokens":  445,
+        "tok_per_sec":  40.42,
+        "words":  251,
+        "vram_mib":  6684
+    },
+    {
+        "config":  "flash_q8_0_on",
+        "case_id":  "ml_01_logistic_regression",
+        "wall_s":  21.91,
+        "prompt_eval_s":  0.099,
+        "eval_s":  21.791,
+        "eval_tokens":  899,
+        "tok_per_sec":  41.26,
+        "words":  458,
+        "vram_mib":  6589
+    },
+    {
+        "config":  "flash_q8_0_on",
+        "case_id":  "sd_01_url_shortener",
+        "wall_s":  22.55,
+        "prompt_eval_s":  0.115,
+        "eval_s":  22.408,
+        "eval_tokens":  1019,
+        "tok_per_sec":  45.47,
+        "words":  526,
+        "vram_mib":  6931
+    },
+    {
+        "config":  "flash_q8_0_on",
+        "case_id":  "sql_01_window_functions",
+        "wall_s":  15.12,
+        "prompt_eval_s":  0.085,
+        "eval_s":  15.013,
+        "eval_tokens":  743,
+        "tok_per_sec":  49.49,
+        "words":  427,
+        "vram_mib":  6646
+    },
+    {
+        "config":  "flash_q8_0_on",
+        "case_id":  "long_01_distributed_systems_30p",
+        "wall_s":  17.62,
+        "prompt_eval_s":  0.088,
+        "eval_s":  17.511,
+        "eval_tokens":  879,
+        "tok_per_sec":  50.2,
+        "words":  504,
+        "vram_mib":  6621
+    }
+]

@@ -259,8 +259,9 @@ async def run_one_case(
         "pdf_path": str(pdf_p.relative_to(ROOT)),
     }
     json_p.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+    delta_lbl = "OK" if pg_info["within_15pct"] else f"{pg_info['delta_pages']:+d}"
     print(
-        f"[{cfg}] {cid}: {actual_pages}/{target_pages}p ({'OK' if pg_info['within_15pct'] else pg_info['delta_pages']:+d}) "
+        f"[{cfg}] {cid}: {actual_pages}/{target_pages}p ({delta_lbl}) "
         f"fmt={metrics['format_valid']:.0f} req={metrics['required_section_coverage']:.2f} "
         f"grd={metrics['groundedness']:.2f} fth={metrics['faithfulness']:.2f} "
         f"fil={metrics['filler_per_100w']:.2f} {elapsed_total:.1f}s",
@@ -322,6 +323,9 @@ def summarize_results(all_recs: dict[str, list[dict[str, Any]]], out_dir: Path) 
 
 async def main_async(args: argparse.Namespace) -> None:
     cases = load_golden_cases(limit=args.limit)
+    if args.cases:
+        want = set(args.cases)
+        cases = [c for c in cases if str(c["id"]) in want]
     _print_estimates(args.configs, len(cases))
     if args.estimate_only:
         return
@@ -348,6 +352,7 @@ async def main_async(args: argparse.Namespace) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--configs", nargs="+", default=DEFAULT_CONFIGS)
+    ap.add_argument("--cases", nargs="*", default=None, help="Optional list of exact golden case IDs to run")
     ap.add_argument("--model", default="qwen3.5:9b")
     ap.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     ap.add_argument("--limit", type=int, default=None)
