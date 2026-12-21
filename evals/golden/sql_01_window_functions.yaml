@@ -1,0 +1,28 @@
+id: sql_01_window_functions
+category: sql
+mode_id: cs_sql
+target_pages: 2
+title: SQL Window Functions
+source_text: "Window functions compute aggregates across related rows without collapsing\
+  \ the result set like GROUP BY. Dialect: PostgreSQL. Table: sales(id, region, amount,\
+  \ sale_date).\n```sql\nSELECT region, sale_date, amount,\n       SUM(amount) OVER\
+  \ (PARTITION BY region ORDER BY sale_date) AS running_total,\n       RANK() OVER\
+  \ (PARTITION BY region ORDER BY amount DESC) AS rnk\nFROM sales;\n```\nROW_NUMBER\
+  \ assigns unique sequential integers; RANK leaves gaps on ties; DENSE_RANK does\
+  \ not leave gaps."
+expected_sections:
+- Intuition
+- Query
+- Comparison
+- Pitfalls
+expected_terms:
+- PARTITION BY
+- RANK
+- DENSE_RANK
+- ROW_NUMBER
+expect_code: true
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: Difference between RANK and DENSE_RANK?
+  must_contain: gaps

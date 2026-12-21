@@ -1,0 +1,230 @@
+id: long_01_distributed_systems_30p
+category: long_30p
+mode_id: cs_hld
+target_pages: 6
+title: Distributed Systems 30-Page Lecture Digest
+source_text: '## Page 1: Distributed Systems Module 1
+
+  Module 1 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  105ms, leader election term 1, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 2: Distributed Systems Module 2
+
+  Module 2 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  110ms, leader election term 2, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 3: Distributed Systems Module 3
+
+  Module 3 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  115ms, leader election term 3, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 4: Distributed Systems Module 4
+
+  Module 4 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  120ms, leader election term 4, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 5: Distributed Systems Module 5
+
+  Module 5 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  125ms, leader election term 5, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 6: Distributed Systems Module 6
+
+  Module 6 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  130ms, leader election term 6, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 7: Distributed Systems Module 7
+
+  Module 7 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  135ms, leader election term 7, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 8: Distributed Systems Module 8
+
+  Module 8 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  140ms, leader election term 8, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 9: Distributed Systems Module 9
+
+  Module 9 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  145ms, leader election term 9, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 10: Distributed Systems Module 10
+
+  Module 10 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  150ms, leader election term 10, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 11: Distributed Systems Module 11
+
+  Module 11 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  155ms, leader election term 11, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 12: Distributed Systems Module 12
+
+  Module 12 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  160ms, leader election term 12, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 13: Distributed Systems Module 13
+
+  Module 13 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  165ms, leader election term 13, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 14: Distributed Systems Module 14
+
+  Module 14 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  170ms, leader election term 14, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 15: Distributed Systems Module 15
+
+  Module 15 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  175ms, leader election term 15, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 16: Distributed Systems Module 16
+
+  Module 16 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  180ms, leader election term 16, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 17: Distributed Systems Module 17
+
+  Module 17 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  185ms, leader election term 17, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 18: Distributed Systems Module 18
+
+  Module 18 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  190ms, leader election term 18, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 19: Distributed Systems Module 19
+
+  Module 19 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  195ms, leader election term 19, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 20: Distributed Systems Module 20
+
+  Module 20 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  200ms, leader election term 20, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 21: Distributed Systems Module 21
+
+  Module 21 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  205ms, leader election term 21, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 22: Distributed Systems Module 22
+
+  Module 22 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  210ms, leader election term 22, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 23: Distributed Systems Module 23
+
+  Module 23 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  215ms, leader election term 23, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 24: Distributed Systems Module 24
+
+  Module 24 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  220ms, leader election term 24, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 25: Distributed Systems Module 25
+
+  Module 25 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  225ms, leader election term 25, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 26: Distributed Systems Module 26
+
+  Module 26 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  230ms, leader election term 26, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 27: Distributed Systems Module 27
+
+  Module 27 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  235ms, leader election term 27, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 28: Distributed Systems Module 28
+
+  Module 28 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  240ms, leader election term 28, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 29: Distributed Systems Module 29
+
+  Module 29 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  245ms, leader election term 29, WAL checkpointing, and partition recovery without
+  split-brain writes.
+
+
+  ## Page 30: Distributed Systems Module 30
+
+  Module 30 covers consensus, replication factor RF=3, quorum W+R>N, heartbeat timeout
+  250ms, leader election term 30, WAL checkpointing, and partition recovery without
+  split-brain writes.'
+expected_sections:
+- Overview
+- Consensus
+- Replication
+- Recovery
+expected_terms:
+- quorum
+- RF=3
+- heartbeat
+- WAL
+- split-brain
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: What replication factor is used across modules?
+  must_contain: RF=3

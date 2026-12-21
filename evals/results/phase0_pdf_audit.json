@@ -1,0 +1,506 @@
+[
+  {
+    "tag": "docs_sample_dsa",
+    "pages": 2,
+    "size_kb": 152.9,
+    "words": 241,
+    "avg_sent_words": 7.52,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very "
+    ],
+    "dup_lines_count": 0,
+    "dup_samples": [],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "docs_sample_ml",
+    "pages": 2,
+    "size_kb": 86.1,
+    "words": 176,
+    "avg_sent_words": 7.32,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [],
+    "dup_lines_count": 0,
+    "dup_samples": [],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "docs_sample_hld",
+    "pages": 2,
+    "size_kb": 128.4,
+    "words": 155,
+    "avg_sent_words": 7.2,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [],
+    "dup_lines_count": 0,
+    "dup_samples": [],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "at1_binary_search",
+    "pages": 2,
+    "size_kb": 223.7,
+    "words": 790,
+    "avg_sent_words": 7.63,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "mid = low + (high - low) // 2"
+    ],
+    "raw_md_leaks": 1,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "at2_ml_notes",
+    "pages": 14,
+    "size_kb": 575.7,
+    "words": 2478,
+    "avg_sent_words": 8.17,
+    "lint_passed": false,
+    "lint_warnings": [
+      "orphan_heading",
+      "blank_page"
+    ],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very "
+    ],
+    "dup_lines_count": 2,
+    "dup_samples": [
+      "AT2: Machine Learning Foundations STUDY GUIDE",
+      "17 Practice Problems (Conceptual)"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "at3_system_design",
+    "pages": 8,
+    "size_kb": 397.9,
+    "words": 1722,
+    "avg_sent_words": 9.45,
+    "lint_passed": false,
+    "lint_warnings": [
+      "orphan_heading"
+    ],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "utilize"
+    ],
+    "dup_lines_count": 2,
+    "dup_samples": [
+      "AT3: Distributed URL Shortener (HLD) STUDY GUIDE",
+      "11 Interview Talking Points & Follow-Ups"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "m3_kitchen_sink",
+    "pages": 5,
+    "size_kb": 430.6,
+    "words": 625,
+    "avg_sent_words": 8.02,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very "
+    ],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "M3 Kitchen Sink Showcase CS + MATH + HINDI"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "master_cs_book",
+    "pages": 21,
+    "size_kb": 870.5,
+    "words": 4800,
+    "avg_sent_words": 8.74,
+    "lint_passed": false,
+    "lint_warnings": [
+      "orphan_heading",
+      "blank_page"
+    ],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very ",
+      "utilize"
+    ],
+    "dup_lines_count": 3,
+    "dup_samples": [
+      "Master CS Notes Book MASTER BOOK",
+      "03 AT3: Distributed URL Shortener (HLD) (HLD)",
+      "mid = low + (high - low) // 2"
+    ],
+    "raw_md_leaks": 1,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "lvt_before",
+    "pages": 8,
+    "size_kb": 347.1,
+    "words": 1515,
+    "avg_sent_words": 7.97,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": false,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [
+      "in the prompt"
+    ],
+    "filler_hits": [],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "System Design: Latency vs Throughput STUDY GUIDE"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "lvt_after_v1",
+    "pages": 4,
+    "size_kb": 674.8,
+    "words": 870,
+    "avg_sent_words": 9.59,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "utilize"
+    ],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "Latency vs Throughput STUDY GUIDE"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 4,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "lvt_after_v2",
+    "pages": 4,
+    "size_kb": 680.2,
+    "words": 889,
+    "avg_sent_words": 9.12,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "utilize"
+    ],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "Latency vs Throughput STUDY GUIDE"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 4,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "lvt_after_v3",
+    "pages": 4,
+    "size_kb": 660.7,
+    "words": 888,
+    "avg_sent_words": 9.15,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "utilize"
+    ],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "Latency vs Throughput STUDY GUIDE"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 4,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "codex_dsa",
+    "pages": 3,
+    "size_kb": 242.9,
+    "words": 283,
+    "avg_sent_words": 7.75,
+    "lint_passed": false,
+    "lint_warnings": [
+      "bookmarks"
+    ],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very "
+    ],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "Binary Search & Lower Bound DSA"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": false
+  },
+  {
+    "tag": "codex_aiml",
+    "pages": 2,
+    "size_kb": 102.1,
+    "words": 180,
+    "avg_sent_words": 7.78,
+    "lint_passed": false,
+    "lint_warnings": [
+      "bookmarks"
+    ],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [],
+    "dup_lines_count": 0,
+    "dup_samples": [],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": false
+  },
+  {
+    "tag": "codex_hld",
+    "pages": 2,
+    "size_kb": 223.8,
+    "words": 178,
+    "avg_sent_words": 9.27,
+    "lint_passed": false,
+    "lint_warnings": [
+      "bookmarks"
+    ],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very "
+    ],
+    "dup_lines_count": 0,
+    "dup_samples": [],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": false
+  },
+  {
+    "tag": "variant_codex_dark",
+    "pages": 3,
+    "size_kb": 151.0,
+    "words": 269,
+    "avg_sent_words": 7.7,
+    "lint_passed": false,
+    "lint_warnings": [
+      "bookmarks"
+    ],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very "
+    ],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "Binary Search & Lower Bound DSA"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": false
+  },
+  {
+    "tag": "variant_codex_print",
+    "pages": 3,
+    "size_kb": 254.4,
+    "words": 283,
+    "avg_sent_words": 7.75,
+    "lint_passed": false,
+    "lint_warnings": [
+      "bookmarks"
+    ],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very "
+    ],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "Binary Search & Lower Bound DSA"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": false
+  },
+  {
+    "tag": "dsa_showcase_fixed",
+    "pages": 13,
+    "size_kb": 579.9,
+    "words": 972,
+    "avg_sent_words": 7.62,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [],
+    "dup_lines_count": 1,
+    "dup_samples": [
+      "DSA Pattern Flowcharts (Fixed) DSA"
+    ],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "verify_legend_bp",
+    "pages": 1,
+    "size_kb": 688.3,
+    "words": 81,
+    "avg_sent_words": 10.12,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [],
+    "dup_lines_count": 0,
+    "dup_samples": [],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "before_3col_table",
+    "pages": 1,
+    "size_kb": 45.3,
+    "words": 55,
+    "avg_sent_words": 5.0,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": false,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very "
+    ],
+    "dup_lines_count": 0,
+    "dup_samples": [],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "after_3col_table",
+    "pages": 1,
+    "size_kb": 84.7,
+    "words": 184,
+    "avg_sent_words": 5.88,
+    "lint_passed": true,
+    "lint_warnings": [],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [
+      "very "
+    ],
+    "dup_lines_count": 0,
+    "dup_samples": [],
+    "raw_md_leaks": 0,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  },
+  {
+    "tag": "user_m3_academic_ink",
+    "pages": 14,
+    "size_kb": 1880.4,
+    "words": 864,
+    "avg_sent_words": 7.49,
+    "lint_passed": false,
+    "lint_warnings": [
+      "orphan_heading",
+      "blank_page",
+      "oversize_image"
+    ],
+    "has_tldr": true,
+    "toc_no_nums": false,
+    "meta_phrase_hits": [],
+    "filler_hits": [],
+    "dup_lines_count": 2,
+    "dup_samples": [
+      "M3 Kitchen Sink Showcase GENERAL",
+      "Blue: incoming request Teal: balanced path Coral: failed node"
+    ],
+    "raw_md_leaks": 9,
+    "qr_boilerplate_count": 0,
+    "has_title_meta": true,
+    "has_bookmarks": true
+  }
+]

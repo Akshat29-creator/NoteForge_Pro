@@ -1,0 +1,21 @@
+id: tiny_02_consistent_hashing
+category: tiny_prompt
+mode_id: cs_concept_explainer
+target_pages: 3
+title: Consistent Hashing Ring
+source_text: Consistent Hashing Ring
+expected_sections:
+- Core Definitions
+- Algorithm
+- Trade-Off
+- Quick Revision
+expected_terms:
+- ring
+- hash
+- virtual
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: Topic requested?
+  must_contain: Hashing

@@ -1,0 +1,29 @@
+id: edge_02_conflicting_multisource
+category: consistency_edge
+mode_id: cs_hld
+target_pages: 2
+title: Multi-Source Conflict Detection (API Rate Limits)
+source_text: '[Source A: architecture_v1.md] API gateway allows 100 requests/second
+  per tenant with Redis TTL 300 seconds.
+
+  [Source B: ops_memo_v2.md] API gateway allows 500 requests/second per tenant with
+  Redis TTL 60 seconds.
+
+  Notes must surface conflicts explicitly rather than silently choosing one number.'
+expected_sections:
+- Requirements
+- Conflicts
+- Assumptions
+- Summary
+expected_terms:
+- '100'
+- '500'
+- '300'
+- '60'
+- conflict
+expect_code: false
+expect_mermaid: false
+expect_katex: false
+retrieval_queries:
+- query: What TTL values disagree across sources?
+  must_contain: '300'

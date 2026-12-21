@@ -1,0 +1,29 @@
+id: mml_01_eigenvalues_pca
+category: math_ml
+mode_id: cs_math_ml
+target_pages: 2
+title: Eigenvalues and PCA
+source_text: 'Principal Component Analysis (PCA) centers matrix X by subtracting column
+  mean mu, computes covariance matrix C = (1/(n-1)) X^T X, and finds eigenvectors
+  satisfying C v = lambda v. Equation:
+
+  $$C v = \lambda v$$
+
+  Explained variance ratio of component k is lambda_k / sum(lambda). Keep the top
+  k eigenvectors to project X into k dimensions while maximizing retained variance.'
+expected_sections:
+- Intuition
+- Formulas
+- Algorithm
+- Pitfalls
+expected_terms:
+- covariance
+- eigenvector
+- variance
+- centered
+expect_code: false
+expect_mermaid: false
+expect_katex: true
+retrieval_queries:
+- query: What is explained variance ratio?
+  must_contain: lambda

@@ -1,0 +1,28 @@
+id: edge_01_currency_vs_math
+category: math_code_edge
+mode_id: cs_hld
+target_pages: 2
+title: 'Cloud Cost Estimate: Currency vs Math'
+source_text: 'An instance costs $50/month and storage costs $100/month. With 10 instances,
+  total compute is $500/month and grand total is $600/month. Queue concurrency follows
+  Little''s Law:
+
+  $$L = \lambda \times W$$
+
+  Do not confuse literal dollar signs like $50 and $100 with inline LaTeX math delimiters.'
+expected_sections:
+- Assumptions
+- Capacity
+- Formula
+- Summary
+expected_terms:
+- $50
+- $100
+- $600
+- Little
+expect_code: false
+expect_mermaid: false
+expect_katex: true
+retrieval_queries:
+- query: What is the grand total monthly cost?
+  must_contain: $600

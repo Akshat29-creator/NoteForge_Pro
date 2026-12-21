@@ -1,0 +1,230 @@
+id: long_02_ml_curriculum_30p
+category: long_30p
+mode_id: cs_aiml
+target_pages: 6
+title: ML Curriculum 30-Page Notes
+source_text: '## Page 1: Machine Learning Curriculum Lecture 1
+
+  Lecture 1 covers feature scaling, regularization coefficient lambda=0.01, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 2: Machine Learning Curriculum Lecture 2
+
+  Lecture 2 covers feature scaling, regularization coefficient lambda=0.02, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 3: Machine Learning Curriculum Lecture 3
+
+  Lecture 3 covers feature scaling, regularization coefficient lambda=0.03, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 4: Machine Learning Curriculum Lecture 4
+
+  Lecture 4 covers feature scaling, regularization coefficient lambda=0.04, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 5: Machine Learning Curriculum Lecture 5
+
+  Lecture 5 covers feature scaling, regularization coefficient lambda=0.05, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 6: Machine Learning Curriculum Lecture 6
+
+  Lecture 6 covers feature scaling, regularization coefficient lambda=0.06, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 7: Machine Learning Curriculum Lecture 7
+
+  Lecture 7 covers feature scaling, regularization coefficient lambda=0.07, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 8: Machine Learning Curriculum Lecture 8
+
+  Lecture 8 covers feature scaling, regularization coefficient lambda=0.08, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 9: Machine Learning Curriculum Lecture 9
+
+  Lecture 9 covers feature scaling, regularization coefficient lambda=0.09, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 10: Machine Learning Curriculum Lecture 10
+
+  Lecture 10 covers feature scaling, regularization coefficient lambda=0.10, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 11: Machine Learning Curriculum Lecture 11
+
+  Lecture 11 covers feature scaling, regularization coefficient lambda=0.11, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 12: Machine Learning Curriculum Lecture 12
+
+  Lecture 12 covers feature scaling, regularization coefficient lambda=0.12, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 13: Machine Learning Curriculum Lecture 13
+
+  Lecture 13 covers feature scaling, regularization coefficient lambda=0.13, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 14: Machine Learning Curriculum Lecture 14
+
+  Lecture 14 covers feature scaling, regularization coefficient lambda=0.14, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 15: Machine Learning Curriculum Lecture 15
+
+  Lecture 15 covers feature scaling, regularization coefficient lambda=0.15, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 16: Machine Learning Curriculum Lecture 16
+
+  Lecture 16 covers feature scaling, regularization coefficient lambda=0.16, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 17: Machine Learning Curriculum Lecture 17
+
+  Lecture 17 covers feature scaling, regularization coefficient lambda=0.17, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 18: Machine Learning Curriculum Lecture 18
+
+  Lecture 18 covers feature scaling, regularization coefficient lambda=0.18, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 19: Machine Learning Curriculum Lecture 19
+
+  Lecture 19 covers feature scaling, regularization coefficient lambda=0.19, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 20: Machine Learning Curriculum Lecture 20
+
+  Lecture 20 covers feature scaling, regularization coefficient lambda=0.20, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 21: Machine Learning Curriculum Lecture 21
+
+  Lecture 21 covers feature scaling, regularization coefficient lambda=0.21, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 22: Machine Learning Curriculum Lecture 22
+
+  Lecture 22 covers feature scaling, regularization coefficient lambda=0.22, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 23: Machine Learning Curriculum Lecture 23
+
+  Lecture 23 covers feature scaling, regularization coefficient lambda=0.23, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 24: Machine Learning Curriculum Lecture 24
+
+  Lecture 24 covers feature scaling, regularization coefficient lambda=0.24, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 25: Machine Learning Curriculum Lecture 25
+
+  Lecture 25 covers feature scaling, regularization coefficient lambda=0.25, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 26: Machine Learning Curriculum Lecture 26
+
+  Lecture 26 covers feature scaling, regularization coefficient lambda=0.26, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 27: Machine Learning Curriculum Lecture 27
+
+  Lecture 27 covers feature scaling, regularization coefficient lambda=0.27, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 28: Machine Learning Curriculum Lecture 28
+
+  Lecture 28 covers feature scaling, regularization coefficient lambda=0.28, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 29: Machine Learning Curriculum Lecture 29
+
+  Lecture 29 covers feature scaling, regularization coefficient lambda=0.29, mini-batch
+  size 32, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.
+
+
+  ## Page 30: Machine Learning Curriculum Lecture 30
+
+  Lecture 30 covers feature scaling, regularization coefficient lambda=0.30, mini-batch
+  size 64, validation loss monitoring, gradient clipping, and bias-variance diagnostics
+  on stratified k-fold splits.'
+expected_sections:
+- Overview
+- Optimization
+- Regularization
+- Evaluation
+expected_terms:
+- scaling
+- lambda
+- mini-batch
+- bias-variance
+- k-fold
+expect_code: false
+expect_mermaid: false
+expect_katex: true
+retrieval_queries:
+- query: What batch sizes appear in the curriculum?
+  must_contain: '32'

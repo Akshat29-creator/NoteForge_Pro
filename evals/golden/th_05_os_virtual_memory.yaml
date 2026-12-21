@@ -1,0 +1,26 @@
+id: th_05_os_virtual_memory
+category: core_cs
+mode_id: cs_core
+target_pages: 2
+title: OS Virtual Memory and Paging
+source_text: Virtual memory maps per-process virtual addresses to physical frames
+  using page tables. The TLB (Translation Lookaside Buffer) caches recent virtual-to-physical
+  translations. On a page fault, the OS suspends the process, loads the page from
+  swap/disk into a free frame, updates the page table, and restarts the faulting instruction.
+  Thrashing occurs when working sets exceed RAM.
+expected_sections:
+- Definitions
+- Diagram
+- Why It Matters
+- Exam Questions
+expected_terms:
+- TLB
+- page fault
+- thrashing
+- page table
+expect_code: false
+expect_mermaid: true
+expect_katex: false
+retrieval_queries:
+- query: What causes thrashing?
+  must_contain: working sets
