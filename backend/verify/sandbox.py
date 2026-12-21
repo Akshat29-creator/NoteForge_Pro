@@ -223,14 +223,27 @@ def run_python_sandbox(
         }
 
 
+def extract_expected_output(code: str) -> str | None:
+    """Parse same-line or next-line `# Expected Output:` comment, stripping leading `# ` markers."""
+    same_m = re.search(r"^[ \t]*#[ \t]*(?:Expected[ \t]+)?Output:[ \t]*([^\r\n]+)$", code, flags=re.MULTILINE | re.IGNORECASE)
+    if same_m:
+        val = same_m.group(1).strip()
+        return val if val else None
+    hdr_m = re.search(r"^[ \t]*#[ \t]*(?:Expected[ \t]+)?Output:[ \t]*\r?\n((?:[ \t]*#[^\r\n]*(?:\r?\n|$))+)", code, flags=re.MULTILINE | re.IGNORECASE)
+    if hdr_m:
+        lines = [re.sub(r"^[ \t]*#[ \t]?", "", ln).rstrip() for ln in hdr_m.group(1).splitlines()]
+        joined = "\n".join(ln for ln in lines if ln != "").strip()
+        return joined if joined else None
+    return None
+
+
 def verify_python_snippets_in_markdown(markdown_text: str) -> list[dict[str, Any]]:
     """Extract Python fenced code blocks + optional claimed `# Output:` lines and verify each in sandbox."""
     results: list[dict[str, Any]] = []
     pattern = re.compile(r"```python[^\n]*\n([\s\S]*?)```", flags=re.IGNORECASE)
     for idx, m in enumerate(pattern.finditer(markdown_text), start=1):
         code = m.group(1)
-        exp_m = re.search(r"#\s*(?:Expected\s+)?Output:\s*(.+)$", code, flags=re.MULTILINE | re.IGNORECASE)
-        expected = exp_m.group(1).strip() if exp_m else None
+        expected = extract_expected_output(code)
         res = run_python_sandbox(code, expected_output=expected)
         res["snippet_index"] = idx
         res["preview_line"] = code.strip().splitlines()[0][:60] if code.strip() else ""

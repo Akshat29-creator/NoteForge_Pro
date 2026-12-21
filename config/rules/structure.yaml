@@ -1,0 +1,12 @@
+category: structure
+version: 1
+rules:
+  - id: T1
+    category: structure
+    severity: error
+    scope: document
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Structure defect (missing/misordered section, heading skip, word cap, page budget +-15%, or raw Markdown leak): {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_no_raw_markdown_leaks"

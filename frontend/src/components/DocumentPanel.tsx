@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { FiguresPanel } from './FiguresPanel'
+import { QualityReportPanel } from './QualityReportPanel'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -103,7 +104,7 @@ export const DocumentPanel: React.FC<DocumentPanelProps> = ({
   onResizePct,
   pageCount,
 }) => {
-  const [tab, setTab] = useState<'live' | 'pages' | 'markdown' | 'figures'>('live')
+  const [tab, setTab] = useState<'live' | 'pages' | 'markdown' | 'figures' | 'quality'>('live')
   const [zoom, setZoom] = useState(100)
   const [designOpen, setDesignOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
@@ -268,6 +269,7 @@ export const DocumentPanel: React.FC<DocumentPanelProps> = ({
               ['pages', 'Pages'],
               ['markdown', 'Markdown'],
               ['figures', 'Figures'],
+              ['quality', 'Quality'],
             ] as const).map(([id, lbl]) => (
               <button
                 key={id}
@@ -589,6 +591,8 @@ export const DocumentPanel: React.FC<DocumentPanelProps> = ({
             sectionTitles={Array.from(markdown.matchAll(/^##\s+(.+)$/gm)).map((m) => m[1].trim())}
             onMarkdownChange={(md) => onChangeMarkdown(md)}
           />
+        ) : tab === 'quality' ? (
+          <QualityReportPanel markdown={markdown} onApplyFixes={(fixed) => onChangeMarkdown(fixed)} />
         ) : tab === 'pages' ? (
           <div className="h-full min-h-[75vh] flex flex-col gap-2">
             <div className="flex items-center justify-between text-[11px] px-1" style={{ color: 'var(--nf-muted)' }}>

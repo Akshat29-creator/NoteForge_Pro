@@ -1,0 +1,75 @@
+category: images
+version: 1
+rules:
+  - id: I1
+    category: images
+    severity: error
+    scope: image
+    check_type: deterministic
+    auto_fix: drop-element
+    message_template: "Image used for forbidden technical/abstract section or violates image policy: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_i_rules_dpi_alt_caption"
+  - id: I2
+    category: images
+    severity: warn
+    scope: document
+    check_type: deterministic
+    auto_fix: drop-element
+    message_template: "Image budget exceeded for target page count: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_i_rules_dpi_alt_caption"
+  - id: I3
+    category: images
+    severity: warn
+    scope: image
+    check_type: deterministic
+    auto_fix: targeted-llm-repair
+    message_template: "Diagram exceeds layout cap (max 12 nodes) or unreadable label length: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_mermaid_node_cap"
+  - id: I4
+    category: images
+    severity: error
+    scope: image
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Image exceeds allowed size class (>32% height) or creates image-only page: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_i_rules_dpi_alt_caption"
+  - id: I5
+    category: images
+    severity: warn
+    scope: image
+    check_type: deterministic
+    auto_fix: drop-element
+    message_template: "Image quality check failed (blank, blurry, edge contact, duplicate, or palette mismatch): {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_i_rules_dpi_alt_caption"
+  - id: I6
+    category: images
+    severity: error
+    scope: image
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Image placement resolution below 150 DPI: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_i_rules_dpi_alt_caption"
+  - id: I7
+    category: images
+    severity: error
+    scope: image
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Image missing alt text or caption reuses section title verbatim: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_i_rules_dpi_alt_caption"
+  - id: I8
+    category: images
+    severity: warn
+    scope: image
+    check_type: deterministic
+    auto_fix: drop-element
+    message_template: "Image is not anchored inside its planned section: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_i_rules_dpi_alt_caption"

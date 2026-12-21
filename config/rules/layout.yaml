@@ -1,0 +1,93 @@
+category: layout
+version: 1
+rules:
+  - id: L1
+    category: layout
+    severity: warn
+    scope: page
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Non-final page exceeds 35% blank space: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_l1_to_l10_render_rules"
+  - id: L2
+    category: layout
+    severity: warn
+    scope: page
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Orphan/widow line or heading stranded at page bottom: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_l1_to_l10_render_rules"
+  - id: L3
+    category: layout
+    severity: warn
+    scope: table
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Table, code block, or callout split unexpectedly without repeat header/continue label: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_l3_keep_together_blocks"
+  - id: L4
+    category: layout
+    severity: error
+    scope: page
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Element overflows page content box: {detail}"
+    tests:
+      - "tests/unit/test_fixpass_9.py::test_item1_multicol_tables_and_lint_content_box"
+  - id: L5
+    category: layout
+    severity: error
+    scope: image
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Figure and its caption separated across pages: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_l1_to_l10_render_rules"
+  - id: L6
+    category: layout
+    severity: warn
+    scope: document
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "TOC page numbers missing or inaccurate: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_l6_toc_page_numbers"
+  - id: L7
+    category: layout
+    severity: error
+    scope: document
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Unembedded fonts detected in PDF resources: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_l1_to_l10_render_rules"
+  - id: L8
+    category: layout
+    severity: warn
+    scope: document
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "PDF bookmarks/internal links missing or metadata incomplete: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_pdf_metadata_fields"
+  - id: L9
+    category: layout
+    severity: error
+    scope: document
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Color contrast below WCAG AA ratio: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_l1_to_l10_render_rules"
+  - id: L10
+    category: layout
+    severity: warn
+    scope: code
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Font size below 8 pt minimum in code or table: {detail}"
+    tests:
+      - "tests/unit/test_rules_engine.py::test_l10_min_font_size"
