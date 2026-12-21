@@ -30,6 +30,41 @@ def apply_deterministic_fixes(md_text: str, *, general_knowledge_pct: float = 0.
         text = norm_txt
         fixes.extend(norm_fixes)
 
+    # 0b. C9: Strip leaked internal metadata tokens like '(comparison, imp=2)' and malformed '!(file.png)' syntax
+    text_no_code_parts = re.split(r"(```[\s\S]*?```)", text)
+    c9_changed = 0
+    y2_changed = 0
+    for pi in range(0, len(text_no_code_parts), 2):
+        seg = text_no_code_parts[pi]
+        seg2, n_meta = re.subn(
+            r"\s*\((?:definition|comparison|complexity|formula|code|table|example|fact|concept|warning),\s*imp=\d+\)",
+            "",
+            seg,
+            flags=re.IGNORECASE,
+        )
+        seg2, n_imp = re.subn(r"\s*\bimp=[1-3]\b", "", seg2, flags=re.IGNORECASE)
+        seg2, n_img = re.subn(r"(?m)^\s*!\([^)\n]+\)\s*$", "", seg2)
+        seg2, n_ftag = re.subn(r"[ \t]*\{f\d+(?:\s*,\s*f\d+)*\}", "", seg2)
+        if n_meta or n_imp or n_img or n_ftag:
+            c9_changed += n_meta + n_imp + n_img + n_ftag
+        # Y2: Collapse exact duplicated adjacent clauses like 'pull for celebrities, and pull for celebrities'
+        seg3, n_dup = re.subn(
+            r"\b((?:[a-zA-Z0-9-]+[ \t]+){2,6}[a-zA-Z0-9-]+)(?:,[ \t]*(?:and|or)[ \t]+|[ \t]+(?:and|or)[ \t]+)\1\b",
+            r"\1",
+            seg2,
+            flags=re.IGNORECASE,
+        )
+        if n_dup:
+            y2_changed += n_dup
+            seg2 = seg3
+        text_no_code_parts[pi] = seg2
+    if c9_changed or y2_changed:
+        text = "".join(text_no_code_parts)
+        if c9_changed:
+            fixes.append(f"C9: stripped {c9_changed} leaked metadata/image/tag token(s).")
+        if y2_changed:
+            fixes.append(f"Y2: collapsed {y2_changed} duplicated adjacent phrase(s).")
+
     # 1. C5: Strip banned meta-phrases & group loose assumptions
     cleaned, meta_actions = clean_meta_phrases_and_group_assumptions(text)
     if meta_actions:

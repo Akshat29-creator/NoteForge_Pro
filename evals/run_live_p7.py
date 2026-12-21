@@ -34,14 +34,15 @@ from evals.metrics import check_publish_gate, evaluate_document_metrics  # noqa:
 from evals.run import load_golden_cases  # noqa: E402
 
 OUT_ROOT = ROOT / "evals" / "results" / "live_p7"
-DEFAULT_CONFIGS = ["single_shot_baseline", "staged_fast", "staged_balanced", "staged_thorough"]
+DEFAULT_CONFIGS = ["single_shot_baseline", "single_shot_budgeted", "staged_fast", "staged_balanced", "staged_thorough"]
 
 # Calibrated from real RTX 5060 measurements (ab_20261220_115421, ab_20261220_115657, p7_dsa_diag)
 EST_SECONDS_PER_CASE: dict[str, float] = {
-    "single_shot_baseline": 26.0,
+    "single_shot_baseline": 45.0,
+    "single_shot_budgeted": 34.0,
     "staged_fast": 52.0,
-    "staged_balanced": 60.0,
-    "staged_thorough": 95.0,
+    "staged_balanced": 56.0,
+    "staged_thorough": 210.0,
 }
 
 
@@ -137,6 +138,33 @@ async def run_one_case(
             model=model,
             base_url=base_url,
         )
+        stage_timings = {"total": lat}
+    elif cfg == "single_shot_budgeted":
+        from backend.advisor.cost_model import compute_layout_word_budget
+        from backend.prompt_engine.validator import extract_and_strip_fact_tags, normalize_markdown_fences_and_callouts
+        from backend.rules.auto_repair import apply_deterministic_fixes
+
+        bud = compute_layout_word_budget(
+            target_pages=target_pages,
+            layout=layout_default,
+            include_cover=False,
+            include_toc=False,
+        )
+        md_raw, lat = await _run_single_shot(
+            {
+                "mode_id": case["mode_id"],
+                "source_text": case["source_text"],
+                "target_pages": target_pages,
+            },
+            model=model,
+            base_url=base_url,
+            budget_words=int(bud["total_word_budget"]),
+            target_pages=target_pages,
+            layout=layout_default,
+        )
+        md_raw, _ = normalize_markdown_fences_and_callouts(md_raw)
+        md_raw, _ = extract_and_strip_fact_tags(md_raw)
+        md_raw, _ = apply_deterministic_fixes(md_raw)
         stage_timings = {"total": lat}
     else:
         preset = cfg.removeprefix("staged_")

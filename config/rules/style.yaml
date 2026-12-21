@@ -10,3 +10,12 @@ rules:
     message_template: "Style violation (sentence length, passive voice, filler, glossary term, or undefined abbreviation): {detail}"
     tests:
       - "tests/unit/test_rules_engine.py::test_y1_style_and_abbreviations"
+  - id: Y2
+    category: style
+    severity: warn
+    scope: paragraph
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Duplicated adjacent phrase in prose: {detail}"
+    tests:
+      - "tests/unit/test_round2_rules.py::test_y2_duplicated_adjacent_phrases"

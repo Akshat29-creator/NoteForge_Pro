@@ -1,0 +1,24 @@
+{
+  "clarify_required": true,
+  "clarify_options": [
+    "Concept notes (recommended)",
+    "Full system design",
+    "Interview cheat sheet"
+  ],
+  "page_info": {
+    "target_min": 2,
+    "target_max": 2,
+    "target_pages": 2,
+    "actual_pages": 2,
+    "layout_used": "flowing",
+    "density_used": 1,
+    "within_15pct": true,
+    "delta_pages": 0,
+    "label": "Target 2 pages, actual 2",
+    "adjust_actions": [
+      "density:->1"
+    ]
+  },
+  "elapsed_s": 81.22,
+  "fact_coverage": 1.0
+}

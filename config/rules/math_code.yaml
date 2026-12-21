@@ -19,3 +19,21 @@ rules:
     message_template: "Code/SQL issue (sandbox output mismatch, complexity mismatch, SQL dialect/table, or missing fence language): {detail}"
     tests:
       - "tests/unit/test_rules_engine.py::test_m2_sql_dialect_validation"
+  - id: M3
+    category: math_code
+    severity: error
+    scope: code
+    check_type: deterministic
+    auto_fix: targeted-llm-repair
+    message_template: "Invalid library-call keyword argument checked via inspect.signature: {detail}"
+    tests:
+      - "tests/unit/test_round2_rules.py::test_m3_library_kwarg_signatures"
+  - id: M4
+    category: math_code
+    severity: error
+    scope: code
+    check_type: deterministic
+    auto_fix: targeted-llm-repair
+    message_template: "Code snippet runs but output disagrees with stated worked-example result: {detail}"
+    tests:
+      - "tests/unit/test_round2_rules.py::test_m4_worked_example_wrong_result"

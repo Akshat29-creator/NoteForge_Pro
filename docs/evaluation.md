@@ -54,7 +54,18 @@ python scripts/make_rating_sheet.py --ingest rated.csv --key evals/rating_sheets
 The strict zero-tolerance publish gate (`check_publish_gate()`) is **unchanged**. While the frozen 40-case golden sweep passed, the `v0.2.0-rc1` unseen hold-out run (`N = 11`, `evals/results/live_p8_holdout_all/paired_holdout11.json`) **failed** on three small regressions accepted temporarily for local RC merge:
 - `layout_lint_score`: `0.968 → 0.955` (`-0.013`, `N = 11`)
 - `redundancy`: `0.006 → 0.010` (`+0.004`, `N = 11`)
-- `rule_violations_per_page`: `0.561 → 0.720` (`+0.159`, `N = 11`; note baseline was scored before the Phase 8 rules re-tune — re-scored baseline delta tracked in `fix/quality-round2`)
+- `rule_violations_per_page`: `0.561 → 0.720` (`+0.159`, `N = 11`; re-scoring both under identical `v0.2.0-rc1` rules below shows the gap was largely version skew)
+
+### Round 2 (`fix/quality-round2`): 3-Way Comparison & Identical Rules Re-Score
+Separates the gain from **word budget + fit loop** (`single_shot_budgeted − single_shot_baseline`) from the gain from **staged extraction/writing** (`staged_balanced − single_shot_budgeted`). Golden `N = 39` (`long_02_ml_curriculum_30p` timed out at 120s in `single_shot_budgeted`); hold-out `N = 11` (all 11 used hold-out cases are retired from tuning — awaiting fresh hold-out cases).
+
+- **Identical `39`-rule `validate`-stage rescore (`rules/page`):**
+  - Golden: `baseline` `0.771` (`35` errs) | `budgeted` `0.765` (`18` errs) | **`staged_balanced` `0.417`** (`22` errs)
+  - Hold-out: `baseline` `0.598` (`8` errs) | `budgeted` `0.606` (`4` errs) | **`staged_balanced` `0.432`** (`5` errs)
+- **Word budget + fit loop alone (`bud − base`):** drives page accuracy (`0.0% → 82.1%*` golden, `0 of 11 → 10 of 11` / `90.9%*` hold-out) and cuts latency (`-12.0s*` golden), **but lowers** `groundedness` (`-0.042*`), `code_verify_pass_rate` (`-0.103*`), and `layout_lint_score` (`-0.018*`).
+- **Staged writing on top of the same fit loop (`stg − bud`):** adds **`groundedness +0.284*` / `+0.214*`**, **`faithfulness +0.306*` / `+0.220*`**, **`code_verify +0.192*` golden**, **`required_section_coverage +0.045*` golden**, **`filler_per_100w -0.032*` golden**, and **`layout_lint_score +0.022*` golden**, at `+18.7s*` / `+27.2s*` latency per case.
+- **Short-prompt clarify + `expand_gk=True` (`real_04`):** `POST /api/advisor/analyze` triggers `clarify_required=True` with `'Concept notes (recommended)'`; live rerun hit `2/2p OK`, `_Provenance: sourced 20%, general knowledge 80%_`, `5/8` clear + `1` partial/conflated (`binary semaphore` vs `mutex` ownership).
+- **New rules (`39` total):** `C8` (invented Practice IDs), `C9` (leaked metadata/tags & `!(file.png)`), `Y2` (duplicated adjacent phrases), `M3` (`inspect.signature` kwargs for `numpy`/`sklearn`), `M4` (worked-example execution mismatch). See [`docs/sandbox.md`](sandbox.md) for sandbox isolation and planned dedicated container design.
 
 ### Earlier Full-40 Paired v2 (`evals/results/live_p7_full40_v2/paired_full40.json`, Historical)
 - Pre-freeze v2 hit `within_15pct = 92.5%` (`37/40`), `format_valid = 0.950`, `fact_coverage = 0.988` (strict gate failed on 1 case: `tbl_02_sorting_comparison_table`).

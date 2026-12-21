@@ -13,6 +13,7 @@ import json
 import math
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -501,6 +502,17 @@ exec(_USER_CODE, _SAFE_GLOBALS)
         stderr_clean = (stderr or "").strip()
 
         if proc.returncode != 0:
+            # Linux RLIMIT_CPU sends SIGXCPU (-24) before wall-clock communicate() timeout fires
+            if proc.returncode in (-getattr(signal, "SIGXCPU", 24), -24, 152):
+                return {
+                    "status": "timeout",
+                    "verified": False,
+                    "undefined_names": undef_names,
+                    "stdout": "",
+                    "stderr": f"Execution exceeded {eff_timeout:.0f}s CPU timeout (RLIMIT_CPU).",
+                    "elapsed_ms": elapsed_ms,
+                    "sandbox_label": SANDBOX_UI_LABEL,
+                }
             # Classify missing optional third-party library separately (verified remains False!)
             m_mod = re.search(r"ModuleNotFoundError:\s*No module named ['\"]([^'\"]+)['\"]", stderr_clean)
             if m_mod:

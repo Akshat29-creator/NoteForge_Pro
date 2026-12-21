@@ -581,6 +581,10 @@ async def run_staged_pipeline(
         doc_parts.append(f"> **TL;DR:** {best_tl['tldr']}")
     doc_parts.extend(all_section_mds)
     final_md = "\n\n".join(doc_parts).strip() + "\n"
+    # Deterministic C9/Y2/M1/T1 hygiene pass on assembled document (never touches code content)
+    from backend.rules.auto_repair import apply_deterministic_fixes
+    final_md, _hygiene_fx = apply_deterministic_fixes(final_md)
+    final_md = re.sub(r"\n{3,}", "\n\n", final_md).strip() + "\n"
     stage_timings["assemble"] = round(time.perf_counter() - t0, 3)
     stage_timings["total"] = round(time.perf_counter() - t_all, 3)
 

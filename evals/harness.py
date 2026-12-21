@@ -37,9 +37,28 @@ def _aggregate(rows: list[dict[str, Any]]) -> dict[str, float]:
     return {k: round(sum(float(r.get(k, 0.0)) for r in rows) / len(rows), 3) for k in keys}
 
 
-async def _run_single_shot(case: dict[str, Any], *, model: str, base_url: str) -> tuple[str, float]:
+async def _run_single_shot(
+    case: dict[str, Any],
+    *,
+    model: str,
+    base_url: str,
+    budget_words: int | None = None,
+    target_pages: int | None = None,
+    layout: str = "flowing",
+) -> tuple[str, float]:
+    """Single-shot generation; when budget_words is set, injects word budget + layout hygiene rules."""
     p = get_prompt_by_id(case["mode_id"])
     sys_p = p["system_prompt"] if p else "Write clean Markdown study notes grounded strictly in the provided text."
+    if budget_words is not None:
+        pg = target_pages or max(1, int(case.get("target_pages", 2)))
+        lo_w = max(120, int(budget_words * 0.78))
+        hi_w = max(lo_w + 40, int(budget_words * 1.12))
+        sys_p += (
+            f"\n\nSTRICT LENGTH BUDGET: Target {pg} A4 page(s) in '{layout}' layout "
+            f"(~{lo_w}-{hi_w} total words, concise and dense — zero filler). "
+            "Start with '# Title' and '> **TL;DR:** ...' (40-70 words). "
+            "Use fenced code blocks with language tags; keep Python snippets self-contained with valid kwargs."
+        )
     t0 = time.perf_counter()
     async with httpx.AsyncClient(timeout=120.0) as client:
         r = await client.post(
