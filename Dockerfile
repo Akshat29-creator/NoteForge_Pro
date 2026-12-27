@@ -29,7 +29,7 @@ RUN mkdir -p /build/vendor/katex /build/vendor/mermaid /build/vendor/chartjs /bu
     && cp -r node_modules/@fontsource/* /build/vendor/@fontsource/
 
 
-FROM python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 AS runtime
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
