@@ -951,6 +951,7 @@ async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(re
     if theme_id == "auto":
         theme_id = "codex"
     expand_gk = bool(body.get("expand_general_knowledge", False))
+    clarify_choice = str(body.get("clarify_choice") or "").strip()
     include_cover = bool(body.get("include_cover", False))
     include_toc = bool(body.get("include_toc", False))
 
@@ -970,6 +971,8 @@ async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(re
     ]
     if prompt:
         chunks_in.insert(0, {"id": "c_prompt", "text": prompt})
+    if clarify_choice:
+        chunks_in.append({"id": "c_clarify", "text": f"Selected note format: {clarify_choice}."})
     if not chunks_in:
         chunks_in = [{"id": "c_prompt", "text": "Create concise study notes."}]
 
@@ -1040,6 +1043,9 @@ async def pg_pipeline_run(body: dict[str, Any], ctx: dict[str, Any] = Depends(re
                         yield f"event: token\ndata: {json.dumps({'delta': tok, 'token': tok})}\n\n"
             res = await pipe_task
             md_raw = str(res.get("markdown") or "").strip()
+            if md_raw and expand_gk:
+                from backend.rules.auto_repair import apply_deterministic_fixes
+                md_raw, _ = apply_deterministic_fixes(md_raw, general_knowledge_pct=80.0 if len(prompt.split()) < 15 else 30.0)
             yield _stage_ev("WRITE", "done", f"{len(md_raw.split())} words")
 
             if speed_preset == "fast":

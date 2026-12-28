@@ -45,3 +45,24 @@ Thumbs.db
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+
+# Raw generated eval artifacts (PDFs, drafts, per-case JSONs, rating sheets)
+evals/rating_sheets/
+evals/results/*/single_shot_baseline/
+evals/results/*/single_shot_budgeted/
+evals/results/*/staged_balanced/
+evals/results/*/staged_fast/
+evals/results/*/staged_thorough/
+evals/results/*/summary.json
+evals/results/*/summary.md
+evals/results/*/summary_subset8.json
+evals/results/live_p8_holdout_all/paired_real4.md
+evals/results/live_p8_holdout_all/paired_syn7.md
+evals/results/live_p8_holdout_real/
+evals/results/live_p8_holdout_syn/
+evals/results/round2_budgeted_golden/
+evals/results/round2_budgeted_holdout_all/
+evals/results/round2_budgeted_holdout_real/
+evals/results/round2_budgeted_holdout_syn/
+evals/results/round2_real04_clarify/*.md
+evals/results/round2_real04_clarify/*.pdf

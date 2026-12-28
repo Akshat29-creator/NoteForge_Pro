@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import ast
+import importlib
+import inspect
 import re
 from typing import Any
 
@@ -131,6 +134,124 @@ def _check_loop_complexity(md_text: str) -> list[tuple[str, str]]:
         if re.search(r"time(?:\s+complexity)?[^.\n]{0,20}o\(\s*(?:1|log\s*n)\s*\)", window):
             hits.append(("nested_loop_claim", "Nested loop code paired with O(1)/O(log n) time claim."))
     return hits
+
+
+_PRACTICE_ID_RE = re.compile(r"\b(?:leetcode|lc|codeforces|hackerrank|gfg|problem|question)?[\s#-]*(\d{2,5})\b", re.IGNORECASE)
+_LEAKED_META_RE = re.compile(
+    r"\((?:definition|comparison|complexity|formula|code|table|example|fact|concept|warning),\s*imp=\d+\)|\bimp=[1-3]\b|\{f\d+(?:\s*,\s*f\d+)*\}",
+    re.IGNORECASE,
+)
+_BROKEN_IMG_SYNTAX_RE = re.compile(r"(?m)^\s*!\([^)\n]+\)\s*$")
+_DUP_ADJ_PHRASE_RE = re.compile(
+    r"\b((?:[a-zA-Z0-9-]+[ \t]+){2,6}[a-zA-Z0-9-]+)(?:,[ \t]*(?:and|or)[ \t]+|[ \t]+(?:and|or)[ \t]+)\1\b",
+    re.IGNORECASE,
+)
+# Verified fallback parameter sets for common sklearn estimators when sklearn is absent from core image.
+_SKLEARN_FALLBACK_SIGS: dict[str, frozenset[str]] = {
+    "Ridge": frozenset({"alpha", "fit_intercept", "copy_X", "max_iter", "tol", "solver", "positive", "random_state"}),
+    "Lasso": frozenset({"alpha", "fit_intercept", "precompute", "copy_X", "max_iter", "tol", "warm_start", "positive", "random_state", "selection"}),
+    "ElasticNet": frozenset({"alpha", "l1_ratio", "fit_intercept", "precompute", "max_iter", "copy_X", "tol", "warm_start", "positive", "random_state", "selection"}),
+    "LogisticRegression": frozenset({"penalty", "dual", "tol", "C", "fit_intercept", "intercept_scaling", "class_weight", "random_state", "solver", "max_iter", "verbose", "warm_start", "n_jobs", "l1_ratio"}),
+    "StandardScaler": frozenset({"copy", "with_mean", "with_std"}),
+    "KMeans": frozenset({"n_clusters", "init", "n_init", "max_iter", "tol", "verbose", "random_state", "copy_x", "algorithm"}),
+    "DBSCAN": frozenset({"eps", "min_samples", "metric", "metric_params", "algorithm", "leaf_size", "p", "n_jobs"}),
+    "DecisionTreeClassifier": frozenset({"criterion", "splitter", "max_depth", "min_samples_split", "min_samples_leaf", "min_weight_fraction_leaf", "max_features", "random_state", "max_leaf_nodes", "min_impurity_decrease", "class_weight", "ccp_alpha", "monotonic_cst"}),
+}
+
+
+def _check_library_kwargs(md_text: str) -> list[tuple[str, str]]:
+    """M3: Validate keyword arguments on numpy & sklearn calls via inspect.signature (with fallback map if sklearn unbundled)."""
+    issues: list[tuple[str, str]] = []
+    py_blocks = re.findall(r"```python[^\n]*\n([\s\S]*?)```", md_text or "", flags=re.IGNORECASE)
+    if not py_blocks:
+        return issues
+
+    np_mod = None
+    try:
+        np_mod = importlib.import_module("numpy")
+    except ImportError:
+        np_mod = None
+
+    sk_mod_cache: dict[str, Any] = {}
+
+    def _lookup_sig_params(target: Any) -> tuple[set[str] | None, bool]:
+        try:
+            sig = inspect.signature(target)
+        except (TypeError, ValueError):
+            return None, True
+        params = sig.parameters
+        if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+            return set(params.keys()), True
+        return {k for k, p in params.items() if p.kind != inspect.Parameter.POSITIONAL_ONLY}, False
+
+    for b_idx, code in enumerate(py_blocks, start=1):
+        try:
+            tree = ast.parse(code)
+        except SyntaxError:
+            continue
+        np_aliases = {"np", "numpy"}
+        sk_symbols: dict[str, str] = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for a in node.names:
+                    if a.name == "numpy":
+                        np_aliases.add(a.asname or "numpy")
+            elif isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("sklearn"):
+                for a in node.names:
+                    local_n = a.asname or a.name
+                    sk_symbols[local_n] = f"{node.module}.{a.name}"
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call) or not node.keywords:
+                continue
+            kw_names = [kw.arg for kw in node.keywords if kw.arg is not None]
+            if not kw_names:
+                continue
+            # Case 1: np.func(..., kw=...)
+            if (
+                np_mod is not None
+                and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id in np_aliases
+            ):
+                fn = getattr(np_mod, node.func.attr, None)
+                if callable(fn):
+                    valid_p, has_var_kw = _lookup_sig_params(fn)
+                    if valid_p is not None and not has_var_kw:
+                        bad = [k for k in kw_names if k not in valid_p]
+                        if bad:
+                            issues.append((f"python #{b_idx}", f"numpy.{node.func.attr}(): unexpected kwarg(s) {', '.join(bad)}"))
+            # Case 2: sklearn imported symbol (e.g. Ridge(alpha=..., intercept=False))
+            elif isinstance(node.func, ast.Name) and node.func.id in sk_symbols:
+                full_q = sk_symbols[node.func.id]
+                mod_name, _, sym_name = full_q.rpartition(".")
+                valid_p_set: set[str] | None = None
+                has_var_kw = False
+                if mod_name not in sk_mod_cache:
+                    try:
+                        sk_mod_cache[mod_name] = importlib.import_module(mod_name)
+                    except ImportError:
+                        sk_mod_cache[mod_name] = None
+                mod_obj = sk_mod_cache[mod_name]
+                if mod_obj is not None and hasattr(mod_obj, sym_name):
+                    valid_p_set, has_var_kw = _lookup_sig_params(getattr(mod_obj, sym_name))
+                elif sym_name in _SKLEARN_FALLBACK_SIGS:
+                    valid_p_set = set(_SKLEARN_FALLBACK_SIGS[sym_name])
+                if valid_p_set is not None and not has_var_kw:
+                    bad = [k for k in kw_names if k not in valid_p_set]
+                    if bad:
+                        issues.append((f"python #{b_idx}", f"{sym_name}(): unexpected kwarg(s) {', '.join(bad)} (expected one of {sorted(valid_p_set)[:6]}...)"))
+    return issues
+
+
+def _extract_prose_claimed_output(after_fence_text: str) -> str | None:
+    """Parse stated result immediately following a Python fence (e.g. 'Output: 42', 'prints `[1, 2]`')."""
+    head = "\n".join((after_fence_text or "").splitlines()[:4]).strip()
+    m = re.search(r"(?:^|\n)[ \t]*(?:\*\*)?(?:Expected\s+)?Output:?(?:\*\*)?[ \t]*`?([^\n`]+)`?", head, flags=re.IGNORECASE)
+    if m:
+        val = m.group(1).strip()
+        return val if val else None
+    return None
 
 
 def run_text_rules(
@@ -277,6 +398,52 @@ def run_text_rules(
                 )
             )
 
+    # --- C8: invented numbers/IDs in Practice/problem lists absent from source facts ---
+    allowed_src_c8 = (source_text or "") + " " + " ".join(str(f.get("text", "")) for f in (facts or []))
+    allowed_nums_c8 = set(re.findall(r"\b\d{2,5}\b", allowed_src_c8))
+    for heading, _lvl, body in sections:
+        if "practice" in heading.lower() or "problem" in heading.lower():
+            bad_ids_p: list[str] = []
+            for m in _PRACTICE_ID_RE.finditer(body):
+                num_tok = m.group(1)
+                if num_tok not in allowed_nums_c8 and num_tok not in bad_ids_p:
+                    bad_ids_p.append(num_tok)
+            if bad_ids_p:
+                findings.append(
+                    _mk(
+                        catalog,
+                        "C8",
+                        f"unverified problem ID(s) {', '.join(bad_ids_p[:6])} in '{heading}'",
+                        location=heading,
+                        suggested_fix="Keep problem names only; remove invented numbers/IDs.",
+                    )
+                )
+
+    # --- C9: leaked internal pipeline tokens & malformed image syntax !(file.png) ---
+    if "C9" in catalog:
+        leaked_hits = _LEAKED_META_RE.findall(no_code)
+        if leaked_hits:
+            findings.append(
+                _mk(
+                    catalog,
+                    "C9",
+                    f"leaked token(s): {', '.join(dict.fromkeys(h.strip() for h in leaked_hits))[:100]}",
+                    excerpt=leaked_hits[0],
+                    suggested_fix="Strip internal metadata tuples and {fN} tags.",
+                )
+            )
+        broken_imgs = _BROKEN_IMG_SYNTAX_RE.findall(no_code)
+        if broken_imgs:
+            findings.append(
+                _mk(
+                    catalog,
+                    "C9",
+                    f"malformed image syntax missing alt brackets: {broken_imgs[0].strip()}",
+                    excerpt=broken_imgs[0].strip(),
+                    suggested_fix="Remove broken !(file.png) token or supply a valid alt-bracketed figure.",
+                )
+            )
+
     # --- S1: TL;DR 40-70 words, contains main term, no obvious new facts ---
     sum_cfg = (load_summary_config().get("modes") or {})
     mode_cfg = sum_cfg.get(summary_mode) or sum_cfg.get("default") or {}
@@ -367,6 +534,20 @@ def run_text_rules(
     if style_issues:
         findings.append(_mk(catalog, "Y1", "; ".join(style_issues)))
 
+    # --- Y2: duplicated adjacent phrases (e.g. 'pull for celebrities, and pull for celebrities') ---
+    if "Y2" in catalog:
+        dup_phrases = [m.group(0) for m in _DUP_ADJ_PHRASE_RE.finditer(no_code)]
+        if dup_phrases:
+            findings.append(
+                _mk(
+                    catalog,
+                    "Y2",
+                    f"'{dup_phrases[0][:90]}'",
+                    excerpt=dup_phrases[0][:90],
+                    suggested_fix="Collapse the repeated adjacent clause.",
+                )
+            )
+
     # --- M1: LaTeX parse, currency vs math, symbol definitions ---
     m_res = extract_and_validate_math(text)
     if not val["katex_valid"]:
@@ -416,6 +597,32 @@ def run_text_rules(
                         "M2",
                         f"Python snippet #{rep.get('snippet_index')} ({tag}): {rep.get('stderr') or rep.get('status')}",
                         location=f"python #{rep.get('snippet_index')}",
+                    )
+                )
+
+    # --- M3: library-call keyword arguments checked via inspect.signature (numpy & sklearn) ---
+    if "M3" in catalog:
+        for loc_m3, msg_m3 in _check_library_kwargs(text):
+            findings.append(_mk(catalog, "M3", msg_m3, location=loc_m3, suggested_fix="Use valid parameter names from the installed library signature."))
+
+    # --- M4: 'runs but gives the wrong result' worked-example execution check ---
+    if "M4" in catalog and run_code_sandbox and "```python" in text.lower():
+        from backend.verify.sandbox import extract_expected_output, run_python_sandbox
+
+        for p_idx, pm in enumerate(re.finditer(r"```python[^\n]*\n([\s\S]*?)```", text, flags=re.IGNORECASE), start=1):
+            code_b = pm.group(1)
+            expected = extract_expected_output(code_b) or _extract_prose_claimed_output(text[pm.end() :])
+            if not expected:
+                continue
+            r_m4 = run_python_sandbox(code_b, expected_output=expected)
+            if r_m4.get("status") == "mismatch":
+                findings.append(
+                    _mk(
+                        catalog,
+                        "M4",
+                        f"Python snippet #{p_idx} ran cleanly but printed '{r_m4.get('stdout')}' instead of stated '{expected}'",
+                        location=f"python #{p_idx}",
+                        suggested_fix="Fix algorithm logic or update the worked-example output to match verified execution.",
                     )
                 )
 

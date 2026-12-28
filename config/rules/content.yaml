@@ -64,3 +64,21 @@ rules:
     message_template: "General-knowledge content must be labeled with cover provenance summary: {detail}"
     tests:
       - "tests/unit/test_rules_engine.py::test_c7_general_knowledge_label"
+  - id: C8
+    category: content
+    severity: warn
+    scope: section
+    check_type: deterministic
+    auto_fix: none
+    message_template: "Invented problem number or ID in Practice list absent from source facts: {detail}"
+    tests:
+      - "tests/unit/test_round2_rules.py::test_c8_invented_practice_ids"
+  - id: C9
+    category: content
+    severity: error
+    scope: paragraph
+    check_type: deterministic
+    auto_fix: deterministic
+    message_template: "Leaked internal pipeline token or broken image syntax: {detail}"
+    tests:
+      - "tests/unit/test_round2_rules.py::test_c9_leaked_tokens_and_broken_image"

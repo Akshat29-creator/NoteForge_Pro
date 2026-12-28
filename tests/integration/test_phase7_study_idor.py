@@ -85,9 +85,9 @@ def test_phase7_study_features_and_idor_isolation(pg_owner_cleanup):
 
         # 3. Rules API (verifies our store.py column fix against live Postgres!)
         r_rules = ca.get("/api/rules/catalog")
-        assert r_rules.status_code == 200 and len(r_rules.json()["rules"]) == 34
+        assert r_rules.status_code == 200 and len(r_rules.json()["rules"]) == 39
         r_ev = ca.post("/api/rules/evaluate", json={"markdown": md_a, "auto_fix": False}, headers=ha)
-        assert r_ev.status_code == 200 and r_ev.json()["rule_count"] == 34
+        assert r_ev.status_code == 200 and r_ev.json()["rule_count"] == 39
         r_fa = ca.post("/api/rules/finding-action", json={"rule_id": "S1", "location": "document", "action": "accepted"}, headers=ha)
         assert r_fa.status_code == 200
 

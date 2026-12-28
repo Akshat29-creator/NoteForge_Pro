@@ -103,7 +103,7 @@ def build_reports() -> dict[str, Any]:
     s40_recs = [s40[cid] for cid in common_40]
     b40_m = _mean_metrics(b40_recs)
     s40_m = _mean_metrics(s40_recs)
-    gate_40 = check_publish_gate(b40_m, s40_m) if common_40 else {"passed": False, "regressions": ["no common cases"]}
+    gate_40: dict[str, Any] = check_publish_gate(b40_m, s40_m) if common_40 else {"passed": False, "regressions": ["no common cases"]}
     pb_b = _page_breakdown(b40_recs)
     pb_s = _page_breakdown(s40_recs)
 

@@ -23,7 +23,7 @@ def test_catalog_loads_all_34_rules() -> None:
         | {f"I{i}" for i in range(1, 9)}
     )
     assert expected.issubset(set(cat.keys()))
-    assert len(cat) == 34
+    assert len(cat) == 39
 
 
 def test_c1_fact_tags() -> None:
@@ -178,7 +178,7 @@ def test_l3_keep_together_blocks() -> None:
     )
     # Without pdf_path, L3 fires only on rendered PDFs; verify rule exists in catalog
     assert "L3" in load_rules_catalog()
-    assert rep.rule_count == 34
+    assert rep.rule_count == 39
 
 
 def test_l6_toc_page_numbers_and_l1_to_l10_render_rules(tmp_path: Path) -> None:
