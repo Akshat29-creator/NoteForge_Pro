@@ -25,10 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.pdf.exporter import render_html_to_pdf  # noqa: E402
 from backend.pdf.page_fit import fit_markdown_and_render_pdf  # noqa: E402
 from backend.prompt_engine.pipeline import run_staged_pipeline  # noqa: E402
-from backend.render.pdf_html import build_pdf_html  # noqa: E402
 from evals.harness import _run_single_shot  # noqa: E402
 from evals.metrics import check_publish_gate, evaluate_document_metrics  # noqa: E402
 from evals.run import load_golden_cases  # noqa: E402

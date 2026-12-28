@@ -220,12 +220,12 @@ async def fit_markdown_and_render_pdf(
     best_state = (working_md, cur_layout, cur_density, eff_toc, built, pdf_info, lint_info)
     best_key = _score(int(pdf_info["page_count"]), cur_layout, cur_density, len(working_md))
 
-    def _consider(md: str, lay: str, dens: int, use_toc: bool, b: dict[str, Any], p: dict[str, Any], l: dict[str, Any]) -> None:
+    def _consider(md: str, lay: str, dens: int, use_toc: bool, b: dict[str, Any], p: dict[str, Any], lint_r: dict[str, Any]) -> None:
         nonlocal best_state, best_key
         k = _score(int(p["page_count"]), lay, dens, len(md))
         if k < best_key:
             best_key = k
-            best_state = (md, lay, dens, use_toc, b, p, l)
+            best_state = (md, lay, dens, use_toc, b, p, lint_r)
 
     if run_adjust_loop and t_min is not None and t_max is not None:
         miss = evaluate_page_target_miss(t_min, t_max, int(pdf_info["page_count"]), tolerance_pct=tolerance_pct)
@@ -237,8 +237,8 @@ async def fit_markdown_and_render_pdf(
                         eff_toc = False
                     cur_density = dens
                     actions_taken.append(f"density:->{dens}")
-                    b, p, l = await _render_once(working_md, cur_layout, cur_density, eff_toc)
-                    _consider(working_md, cur_layout, cur_density, eff_toc, b, p, l)
+                    b, p, lint_r = await _render_once(working_md, cur_layout, cur_density, eff_toc)
+                    _consider(working_md, cur_layout, cur_density, eff_toc, b, p, lint_r)
                     miss = evaluate_page_target_miss(t_min, t_max, int(p["page_count"]), tolerance_pct=tolerance_pct)
                     if miss["within_tolerance"] or miss["action"] != "tighten":
                         break
@@ -249,14 +249,14 @@ async def fit_markdown_and_render_pdf(
                             if cur_layout == "flowing":
                                 cur_layout = "cheatsheet_2col"
                                 actions_taken.append("layout:flowing->cheatsheet_2col")
-                                b, p, l = await _render_once(working_md, cur_layout, cur_density, eff_toc)
-                                _consider(working_md, cur_layout, cur_density, eff_toc, b, p, l)
+                                b, p, lint_r = await _render_once(working_md, cur_layout, cur_density, eff_toc)
+                                _consider(working_md, cur_layout, cur_density, eff_toc, b, p, lint_r)
                                 miss = evaluate_page_target_miss(t_min, t_max, int(p["page_count"]), tolerance_pct=tolerance_pct)
                             if not miss["within_tolerance"] and miss["action"] == "tighten" and cur_layout == "cheatsheet_2col":
                                 cur_layout = "cheatsheet_3col"
                                 actions_taken.append("layout:cheatsheet_2col->cheatsheet_3col")
-                                b, p, l = await _render_once(working_md, cur_layout, cur_density, eff_toc)
-                                _consider(working_md, cur_layout, cur_density, eff_toc, b, p, l)
+                                b, p, lint_r = await _render_once(working_md, cur_layout, cur_density, eff_toc)
+                                _consider(working_md, cur_layout, cur_density, eff_toc, b, p, lint_r)
                                 miss = evaluate_page_target_miss(t_min, t_max, int(p["page_count"]), tolerance_pct=tolerance_pct)
                         else:
                             nxt, changed = drop_one_optional_layer(working_md, layer, locked_slot_ids=locked_slot_ids)
@@ -264,8 +264,8 @@ async def fit_markdown_and_render_pdf(
                                 working_md = nxt
                                 dropped_layers.append(layer)
                                 actions_taken.append(f"drop:{layer}")
-                                b, p, l = await _render_once(working_md, cur_layout, cur_density, eff_toc)
-                                _consider(working_md, cur_layout, cur_density, eff_toc, b, p, l)
+                                b, p, lint_r = await _render_once(working_md, cur_layout, cur_density, eff_toc)
+                                _consider(working_md, cur_layout, cur_density, eff_toc, b, p, lint_r)
                                 miss = evaluate_page_target_miss(t_min, t_max, int(p["page_count"]), tolerance_pct=tolerance_pct)
                         if miss["within_tolerance"] or miss["action"] != "tighten":
                             break
@@ -274,8 +274,8 @@ async def fit_markdown_and_render_pdf(
                     for dens in (3, 4):
                         cur_density = dens
                         actions_taken.append(f"density:->{dens}")
-                        b, p, l = await _render_once(working_md, cur_layout, cur_density, False)
-                        _consider(working_md, cur_layout, cur_density, False, b, p, l)
+                        b, p, lint_r = await _render_once(working_md, cur_layout, cur_density, False)
+                        _consider(working_md, cur_layout, cur_density, False, b, p, lint_r)
                         miss = evaluate_page_target_miss(t_min, t_max, int(p["page_count"]), tolerance_pct=tolerance_pct)
                         if miss["within_tolerance"] or miss["action"] != "tighten":
                             break
@@ -283,14 +283,14 @@ async def fit_markdown_and_render_pdf(
                 if cur_layout != "flowing":
                     cur_layout = "flowing"
                     actions_taken.append("layout:compact->flowing")
-                    b, p, l = await _render_once(working_md, cur_layout, cur_density, eff_toc)
-                    _consider(working_md, cur_layout, cur_density, eff_toc, b, p, l)
+                    b, p, lint_r = await _render_once(working_md, cur_layout, cur_density, eff_toc)
+                    _consider(working_md, cur_layout, cur_density, eff_toc, b, p, lint_r)
                     miss = evaluate_page_target_miss(t_min, t_max, int(p["page_count"]), tolerance_pct=tolerance_pct)
                 if not miss["within_tolerance"] and miss["action"] == "expand":
                     cur_density = -1
                     actions_taken.append("density:->-1(spacious)")
-                    b, p, l = await _render_once(working_md, cur_layout, cur_density, eff_toc)
-                    _consider(working_md, cur_layout, cur_density, eff_toc, b, p, l)
+                    b, p, lint_r = await _render_once(working_md, cur_layout, cur_density, eff_toc)
+                    _consider(working_md, cur_layout, cur_density, eff_toc, b, p, lint_r)
 
     win_md, win_lay, win_dens, win_toc, _, _, _ = best_state
     built_f, pdf_f, lint_f = await _render_once(
